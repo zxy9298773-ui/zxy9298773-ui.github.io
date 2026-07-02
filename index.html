@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>秘仪之环 · Arcana Wheel</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Noto+Serif+SC:wght@300;400;600;700;900&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --deep0:#05020f;
+    --deep1:#0a0418;
+    --deep2:#1a0b2e;
+    --deep3:#2d1b4e;
+    --gold-dark:#8b6914;
+    --gold:#d4af37;
+    --gold-light:#f4d03f;
+    --gold-glow:#fff3a3;
+    --violet:#a670e0;
+    --rose:#e070a6;
+    --cyan:#70d0e0;
+    --text-primary:#f4ecd8;
+    --text-secondary:#c9b896;
+    --border-gold:linear-gradient(135deg,#8b6914 0%,#d4af37 35%,#f4d03f 50%,#d4af37 65%,#8b6914 100%);
+  }
+  html,body{width:100%;min-height:100vh;background:var(--deep0);color:var(--text-primary);font-family:'Georgia','Noto Serif SC',serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;cursor:grab;}
+  body:active{cursor:grabbing;}
+
+  /* 深空星云背景 */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-3;
+    background:
+      radial-gradient(ellipse at 15% 25%,rgba(120,40,200,0.55) 0%,transparent 50%),
+      radial-gradient(ellipse at 85% 75%,rgba(200,50,140,0.45) 0%,transparent 55%),
+      radial-gradient(ellipse at 50% 50%,rgba(40,80,200,0.35) 0%,transparent 60%),
+      radial-gradient(ellipse at 20% 80%,rgba(200,140,40,0.3) 0%,transparent 45%),
+      linear-gradient(180deg,var(--deep0) 0%,var(--deep1) 40%,var(--deep2) 100%);
+  }
+  #starCanvas{position:fixed;inset:0;z-index:-2;pointer-events:none;}
+  #auroraCanvas{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0.7;}
+
+  /* 顶部标题 */
+  .top-bar{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,rgba(5,2,15,0.9) 0%,rgba(5,2,15,0) 100%);
+    pointer-events:none;
+  }
+  .top-bar .brand{pointer-events:auto;}
+  .top-bar h1{
+    font-family:'Cinzel Decorative',serif;font-weight:700;font-size:24px;letter-spacing:0.18em;
+    background:linear-gradient(180deg,var(--gold-light) 0%,var(--gold) 50%,var(--gold-dark) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(212,175,55,0.35);
+  }
+  .top-bar .sub{font-family:'Noto Serif SC',serif;font-size:11px;color:var(--gold);letter-spacing:0.45em;margin-top:3px;opacity:0.85;}
+  .top-bar .brand p{font-size:10px;color:var(--text-secondary);letter-spacing:0.2em;margin-top:2px;opacity:0.7;}
+
+  .legend{
+    pointer-events:auto;display:flex;gap:14px;align-items:center;
+    padding:8px 16px;border-radius:30px;
+    background:rgba(212,175,55,0.05);border:1px solid rgba(212,175,55,0.2);backdrop-filter:blur(8px);
+  }
+  .legend .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pulse 1.6s infinite;}
+  .legend span{font-size:11px;color:var(--text-secondary);letter-spacing:0.12em;}
+  @keyframes pulse{50%{opacity:0.35;transform:scale(1.4);}}
+
+  /* 环形舞台 */
+  .wheel-stage{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    perspective:1400px;perspective-origin:50% 50%;
+    overflow:hidden;
+  }
+  .wheel{
+    position:relative;width:min(150vh,150vw);height:min(150vh,150vw);
+    transform-style:preserve-3d;
+    transition:transform 0.15s cubic-bezier(0.22,1,0.36,1);
+    will-change:transform;
+  }
+
+  /* 中心祭坛 */
+  .altar{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateZ(60px);
+    width:180px;height:180px;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    z-index:50;
+  }
+  .altar-ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:1px solid rgba(212,175,55,0.4);
+    box-shadow:0 0 60px rgba(212,175,55,0.35),inset 0 0 60px rgba(212,175,55,0.2);
+    animation:ringSpin 30s linear infinite;
+  }
+  .altar-ring::before,.altar-ring::after{
+    content:"";position:absolute;inset:8px;border-radius:50%;border:1px dashed rgba(212,175,55,0.22);
+  }
+  .altar-ring::after{inset:20px;border:1px solid rgba(166,112,224,0.3);animation:ringSpin 20s linear infinite reverse;}
+  @keyframes ringSpin{to{transform:rotate(360deg);}}
+  .altar-core{
+    width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,rgba(255,243,163,0.9) 0%,rgba(212,175,55,0.6) 40%,rgba(139,105,20,0.3) 70%,transparent 100%);
+    box-shadow:0 0 100px var(--gold),0 0 200px rgba(212,175,55,0.5);
+    animation:corePulse 3.2s ease-in-out infinite;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'UnifrakturCook',serif;font-size:38px;color:var(--deep0);font-weight:700;
+    text-shadow:0 0 15px rgba(255,243,163,0.8);
+  }
+  @keyframes corePulse{
+    0%,100%{transform:scale(1);filter:brightness(1);}
+    50%{transform:scale(1.08);filter:brightness(1.35);}
+  }
+  .altar-label{
+    position:absolute;top:-48px;left:50%;transform:translateX(-50%);
+    font-family:'Noto Serif SC',serif;font-size:12px;color:var(--gold-light);letter-spacing:0.4em;white-space:nowrap;
+    text-shadow:0 0 20px rgba(212,175,55,0.8);
+  }
+  .altar-label::after{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:40px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+  /* 单张卡牌（3D空间内） — 厚度与圆角优化，丝滑抽取 */
+  .arcana-card{
+    position:absolute;left:50%;top:50%;
+    width:110px;height:176px;
+    transform-origin:center center;
+    transform-style:preserve-3d;
+    cursor:grab;
+    transition:filter 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease, z-index 0s;
+    will-change:transform;
+    filter:drop-shadow(0 5px 10px rgba(0,0,0,0.52));
+  }
+  .arcana-card:hover{
+    filter:drop-shadow(0 16px 28px rgba(0,0,0,0.72));
+    z-index:200;
+  }
+  .arcana-card:active{cursor:grabbing;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.5)) drop-shadow(0 0 12px rgba(212,175,55,0.45));}
+  .card-inner{
+    position:absolute;inset:0;transform-style:preserve-3d;
+    transition:transform 0.9s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s cubic-bezier(0.22,1,0.36,1);
+    transform:rotateY(180deg); /* 默认显示背面：盲抽安全 */
+  }
+  .arcana-card.revealed .card-inner{transform:rotateY(0deg);} /* 抽中后翻开 */
+  .arcana-card:hover .card-inner{transform:rotateY(180deg) translateZ(140px) scale(1.12) translateY(-4px);}
+  .arcana-card.revealed:hover .card-inner{transform:rotateY(0deg) translateZ(140px) scale(1.12) translateY(-4px);}
+  .arcana-card.selected .card-inner{transform:translateZ(320px) scale(1.38) rotateY(0deg) !important;}
+  .arcana-card.selected{z-index:500;}
+
+  .card-face{
+    position:absolute;inset:0;width:100%;height:100%;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:12px;overflow:hidden;
+    /* 丝滑边缘 + 防粘连厚度 */
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,0.04),
+      inset 0 -1px 0 rgba(0,0,0,0.35);
+  }
+  /* 卡侧厚度（仿3D卡边，丝滑不卡顿） */
+  .arcana-card .card-inner::before{
+    content:"";position:absolute;left:1px;right:1px;top:100%;height:5px;
+    background:linear-gradient(180deg, rgba(90,60,12,0.95) 0%, rgba(42,26,4,0.98) 100%);
+    transform:rotateX(-90deg);transform-origin:top center;
+    border-radius:0 0 10px 10px;
+    pointer-events:none;
+  }
+  .arcana-card .card-inner::after{
+    content:"";position:absolute;top:1px;bottom:1px;left:100%;width:5px;
+    background:linear-gradient(90deg, rgba(120,82,18,0.9) 0%, rgba(60,40,8,0.98) 100%);
+    transform:rotateY(90deg);transform-origin:left center;
+    pointer-events:none;
+  }
+  .card-face.back{transform:rotateY(180deg);}
+  /* 正面卡面 */
+  .card-face.front{
+    border-radius:12px;overflow:hidden;
+    /* ========== 正面：大师油画风 —— 勃艮第红/深靛/灿金 ========== */
+    background:
+      /* 伦勃朗天光：从顶部云层倾泻而下的戏剧性光影 */
+      radial-gradient(ellipse 180% 100% at 50% 0%,
+        rgba(255,236,176,0.5) 0%,
+        rgba(255,215,130,0.28) 16%,
+        rgba(212,120,70,0.1) 32%,
+        rgba(0,0,0,0) 50%),
+      /* 左侧补光（文艺复兴侧窗光） */
+      radial-gradient(ellipse 70% 100% at 8% 40%,
+        rgba(255,200,140,0.18) 0%,
+        rgba(255,200,140,0) 48%),
+      /* 彩色玻璃竖条：哥特教堂红/蓝/绿/金四色彩窗 + 铅条 */
+      repeating-linear-gradient(90deg,
+        rgba(106,27,44,0.55) 0px 18px,
+        rgba(244,208,63,0.06) 18px 18.8px,
+        rgba(20,20,80,0.55) 18.8px 36px,
+        rgba(244,208,63,0.06) 36px 36.8px,
+        rgba(26,80,70,0.42) 36.8px 54px,
+        rgba(244,208,63,0.06) 54px 54.8px,
+        rgba(90,18,32,0.58) 54.8px 72px,
+        rgba(244,208,63,0.06) 72px 72.8px),
+      /* 油画笔触纹理 —— 厚重斑点颜料堆积感 */
+      radial-gradient(circle at 24% 18%, rgba(180,80,30,0.28) 0.8px, transparent 2.2px),
+      radial-gradient(circle at 68% 44%, rgba(138,28,36,0.28) 0.7px, transparent 2.4px),
+      radial-gradient(circle at 42% 72%, rgba(30,26,110,0.25) 0.9px, transparent 2.6px),
+      radial-gradient(circle at 86% 86%, rgba(90,58,16,0.3) 0.6px, transparent 2.2px),
+      radial-gradient(circle at 16% 80%, rgba(200,130,50,0.2) 0.8px, transparent 2.8px),
+      /* 主底色：勃艮第红 × 深靛蓝 —— 做旧暗金压印感 */
+      linear-gradient(165deg,
+        #1a0510 0%,
+        #3a0a18 8%,
+        #5a1124 18%,
+        #6a1b2c 28%,
+        #521438 38%,
+        #341852 48%,
+        #1e1a5a 58%,
+        #281a5a 68%,
+        #4a1138 78%,
+        #5a1024 88%,
+        #2a0814 100%);
+    background-size:
+      auto,auto,
+      auto,
+      14px 14px,20px 20px,18px 18px,22px 22px,16px 16px,
+      auto;
+    border:2px solid transparent;background-clip:padding-box;
+    /* 厚重外框阴影 + 内压印浮雕立体感 */
+    box-shadow:
+      0 28px 60px rgba(0,0,0,0.88),
+      0 0 0 1px rgba(201,161,55,0.85),
+      0 0 42px rgba(244,208,63,0.26),
+      0 0 72px rgba(138,28,36,0.2),
+      /* 压印内浮雕：顶亮底暗（像烫金压印在羊皮纸上） */
+      inset 0 2.5px 0 rgba(255,243,163,0.36),
+      inset 0 -4.5px 0 rgba(14,6,6,0.7),
+      inset 2.5px 0 0 rgba(255,236,153,0.18),
+      inset -2.5px 0 0 rgba(14,6,6,0.45),
+      /* 内暗角：油画装裱的深度感 */
+      inset 0 0 26px rgba(0,0,0,0.62),
+      inset 0 0 52px rgba(244,208,63,0.08);
+  }
+  /* 正面边框：灿金+勃艮第红 双色刺绣感（金银丝工艺） */
+  .card-face.front::before{
+    content:"";position:absolute;inset:0;padding:2.5px;
+    background:
+      linear-gradient(130deg,
+        #fff3a3 0%,
+        #d4af37 12%,
+        #8b1c24 22%,
+        #d4af37 32%,
+        #fff3a3 48%,
+        #d4af37 64%,
+        #521438 76%,
+        #d4af37 86%,
+        #fff3a3 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    border-radius:12px;pointer-events:none;
+    box-shadow:inset 0 0 18px rgba(255,243,163,0.35);
+    animation:frontFrameShimmer 7s ease-in-out infinite;
+    z-index:1;
+  }
+  @keyframes frontFrameShimmer{
+    0%,100%{filter:brightness(1);}
+    50%{filter:brightness(1.22) saturate(1.25);}
+  }
+  /* 正面叠加：伦勃朗光扫掠 + 油画清漆反光 */
+  .card-face.front::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:8;
+    background:
+      linear-gradient(145deg,
+        transparent 0%,
+        transparent 26%,
+        rgba(255,243,163,0.16) 34%,
+        rgba(255,255,255,0.3) 38%,
+        rgba(255,243,163,0.14) 42%,
+        transparent 50%,
+        transparent 100%);
+    background-size:200% 200%;
+    animation:frontVarnishSweep 10s ease-in-out infinite;
+    mix-blend-mode:overlay;
+    opacity:0.95;
+  }
+  @keyframes frontVarnishSweep{
+    0%,100%{background-position:12% 10%;}
+    50%{background-position:88% 90%;}
+  }
+
+  /* ============================================================
+     ★ 大师版画 · 巴洛克塔罗卡背
+       玫瑰窗 + 凯尔特结 + 炼金术几何边框
+       羊皮纸复古质感 · 伦勃朗明暗对照法
+       深红勃艮第 × 深靛蓝 × 璀璨灿金
+     ============================================================ */
+  .card-face.back{
+    border-radius:12px;overflow:hidden;
+    /* 第1层：伦勃朗光 —— 戏剧性明暗对照（左上强烈高光） */
+    background:
+      /* 戏剧化伦勃朗斜光 */
+      radial-gradient(ellipse 160% 140% at 14% 10%, rgba(255,236,176,0.58) 0%, rgba(255,236,176,0.12) 20%, rgba(255,236,176,0) 42%),
+      /* 右下暗影 —— 明暗对照法阴影 */
+      radial-gradient(ellipse 120% 130% at 92% 96%, rgba(10,4,18,0.78) 0%, rgba(10,4,18,0.35) 30%, rgba(10,4,18,0) 58%),
+      /* 羊皮纸复古纹理（细小斑点+纤维） */
+      radial-gradient(circle at 18% 22%, rgba(90,42,12,0.22) 0.5px, transparent 1.2px),
+      radial-gradient(circle at 72% 68%, rgba(60,28,8,0.18) 0.4px, transparent 1.1px),
+      radial-gradient(circle at 40% 82%, rgba(120,54,18,0.2) 0.6px, transparent 1.4px),
+      radial-gradient(circle at 85% 32%, rgba(74,13,20,0.22) 0.5px, transparent 1.3px),
+      /* 羊皮纸底色：勃艮第红 × 深靛蓝 对角过渡 */
+      linear-gradient(135deg,
+        #3a0a12 0%,
+        #5a1220 8%,
+        #6a1b2c 18%,
+        #501438 28%,
+        #341a52 40%,
+        #1f1b5a 52%,
+        #141a52 62%,
+        #2a1554 74%,
+        #4a0d24 86%,
+        #3a0a12 100%);
+    background-size:
+      auto, auto,
+      13px 13px, 17px 17px, 21px 21px, 15px 15px,
+      auto;
+    border:2px solid transparent;background-clip:padding-box;
+    /* 多层阴影：压印浮雕立体感 + 外发光 + 伦勃朗深影 */
+    box-shadow:
+      /* 外框大阴影 */
+      0 30px 62px rgba(0,0,0,0.82),
+      /* 最外鎏金细边 */
+      0 0 0 1px rgba(201,161,55,0.9),
+      /* 外发光（灿金+暗紫） */
+      0 0 56px rgba(244,208,63,0.35),
+      0 0 82px rgba(106,27,92,0.18),
+      /* 压印内浮雕：左上亮右下暗（像印章盖在羊皮纸上） */
+      inset 0 3px 0 rgba(255,243,163,0.42),
+      inset 0 -5px 0 rgba(18,8,8,0.68),
+      inset 3px 0 0 rgba(255,236,153,0.2),
+      inset -3px 0 0 rgba(18,8,8,0.45),
+      /* 内光晕 */
+      inset 0 0 22px rgba(18,8,28,0.6),
+      inset 0 0 38px rgba(244,208,63,0.14);
+  }
+
+  /* 第1伪元素：炼金术七重几何外边框（最外层框） */
+  .card-face.back::before{
+    content:"";position:absolute;inset:5px;border-radius:9px;pointer-events:none;z-index:1;
+    background:
+      /* 八重炼金同心圆（细） */
+      repeating-radial-gradient(circle at center,
+        transparent 0px 4px,
+        rgba(244,208,63,0.32) 4px 4.6px,
+        transparent 4.6px 9px),
+      repeating-radial-gradient(circle at center,
+        transparent 0px 18px,
+        rgba(244,208,63,0.14) 18px 18.6px,
+        transparent 18.6px 36px);
+    mask:
+      /* 外八角框 + 内八角框 中空（炼金术双八角 border） */
+      polygon(
+        50% 0%, 75% 4%, 92% 14%, 98% 32%, 100% 50%, 98% 68%, 92% 86%, 75% 96%,
+        50% 100%, 25% 96%, 8% 86%, 2% 68%, 0% 50%, 2% 32%, 8% 14%, 25% 4%,
+        /* 内八角，反向 */
+        50% 9%, 70% 12%, 85% 21%, 91% 38%, 92% 50%, 91% 62%, 85% 79%, 70% 88%,
+        50% 91%, 30% 88%, 15% 79%, 9% 62%, 8% 50%, 9% 38%, 15% 21%, 30% 12%
+      );
+    -webkit-mask:
+      polygon(
+        50% 0%, 75% 4%, 92% 14%, 98% 32%, 100% 50%, 98% 68%, 92% 86%, 75% 96%,
+        50% 100%, 25% 96%, 8% 86%, 2% 68%, 0% 50%, 2% 32%, 8% 14%, 25% 4%,
+        50% 9%, 70% 12%, 85% 21%, 91% 38%, 92% 50%, 91% 62%, 85% 79%, 70% 88%,
+        50% 91%, 30% 88%, 15% 79%, 9% 62%, 8% 50%, 9% 38%, 15% 21%, 30% 12%
+      );
+    box-shadow:
+      inset 0 0 24px rgba(244,208,63,0.15),
+      0 0 0 1px rgba(244,208,63,0.55),
+      0 0 0 3px rgba(90,18,32,0.6),
+      0 0 0 4px rgba(244,208,63,0.35);
+  }
+
+  /* 第2伪元素：斜向伦勃朗高光扫掠（模拟羊皮纸上的油画笔触光泽） */
+  .card-face.back::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:9;
+    background:
+      /* 左上斜向强光（伦勃朗光反射） */
+      linear-gradient(130deg,
+        transparent 0%,
+        transparent 32%,
+        rgba(255,243,163,0.22) 40%,
+        rgba(255,255,255,0.42) 45%,
+        rgba(255,243,163,0.2) 49%,
+        transparent 56%,
+        transparent 100%);
+    background-size:220% 220%;
+    animation:rembrandtSweep 9s ease-in-out infinite;
+    mix-blend-mode:overlay;
+    opacity:0.95;
+  }
+  @keyframes rembrandtSweep{
+    0%,100%{background-position:18% 20%;}
+    50%{background-position:82% 80%;}
+  }
+
+  /* 主体纹饰层：中央玫瑰窗 + 环绕凯尔特结 + 炼金四方封印 */
+  .mandala-mini{
+    position:absolute;inset:14px;border-radius:7px;
+    z-index:2;pointer-events:none;
+    background:
+      /* ========== 中央哥特玫瑰窗（放射状12瓣+内环） ========== */
+      /* 玫瑰窗中心宝石 */
+      radial-gradient(circle at center,
+        rgba(255,255,255,0.85) 0%,
+        rgba(255,200,90,0.65) 6%,
+        rgba(200,40,70,0.55) 11%,
+        rgba(80,18,130,0.4) 17%,
+        rgba(244,208,63,0) 24%),
+      /* 12片玫瑰花瓣（锥形渐变环） */
+      repeating-conic-gradient(from 0deg at center,
+        rgba(244,208,63,0.0) 0deg 5deg,
+        rgba(255,243,163,0.7) 5deg 6.5deg,
+        rgba(244,208,63,0.38) 6.5deg 11deg,
+        rgba(138,28,36,0.55) 11deg 14.5deg,
+        rgba(30,26,110,0.55) 14.5deg 20deg,
+        rgba(244,208,63,0.0) 20deg 30deg),
+      /* 玫瑰窗内层铅条环（小） */
+      radial-gradient(circle at center,
+        transparent 0 26%,
+        rgba(244,208,63,0.75) 26% 26.8%,
+        transparent 26.8% 32%,
+        rgba(20,20,80,0.55) 32% 32.8%,
+        transparent 32.8% 44%,
+        rgba(244,208,63,0.6) 44% 44.8%,
+        transparent 44.8% 56%,
+        rgba(138,28,36,0.3) 56% 56.8%,
+        transparent 56.8% 100%),
+      /* 12道尖拱肋骨（从中心向外放射） */
+      repeating-conic-gradient(from 0deg,
+        transparent 0deg 14deg,
+        rgba(244,208,63,0.55) 14deg 15deg,
+        transparent 15deg 30deg),
+      /* ========== 中层：凯尔特结交织纹（环形织带） ========== */
+      /* 外大环凯尔特结：4段交织波形 */
+      repeating-radial-gradient(circle at center,
+        transparent 0 62%,
+        rgba(244,208,63,0.18) 62% 63.5%,
+        rgba(138,28,36,0.38) 63.5% 66%,
+        rgba(244,208,63,0.18) 66% 67.5%,
+        transparent 67.5% 100%);
+
+    /* 凯尔特结的"编织"用 conic 交叉模拟 */
+    ,
+      repeating-conic-gradient(from 0deg,
+        rgba(244,208,63,0.48) 0deg 3deg,
+        rgba(20,20,80,0.0) 3deg 8deg,
+        rgba(138,28,36,0.42) 8deg 11deg,
+        rgba(20,20,80,0.0) 11deg 16deg,
+        rgba(244,208,63,0.48) 16deg 19deg,
+        rgba(20,20,80,0.0) 19deg 22deg,
+        rgba(138,28,36,0.42) 22deg 26deg,
+        rgba(20,20,80,0.0) 26deg 30deg,
+        rgba(244,208,63,0.48) 30deg 33deg,
+        rgba(20,20,80,0.0) 33deg 38deg,
+        rgba(138,28,36,0.42) 38deg 42deg,
+        rgba(20,20,80,0.0) 42deg 45deg,
+        rgba(244,208,63,0.48) 45deg 48deg,
+        rgba(20,20,80,0.0) 48deg 54deg,
+        rgba(138,28,36,0.42) 54deg 57deg,
+        rgba(20,20,80,0.0) 57deg 60deg,
+        rgba(244,208,63,0.48) 60deg 63deg,
+        rgba(20,20,80,0.0) 63deg 68deg,
+        rgba(138,28,36,0.42) 68deg 72deg,
+        rgba(20,20,80,0.0) 72deg 90deg);
+
+    /* 底：做旧羊皮纸色 + 四角暗角（vignetting） */
+    ,
+      radial-gradient(ellipse at center,
+        rgba(255,230,180,0.04) 0%,
+        rgba(90,18,32,0.0) 40%,
+        rgba(18,8,28,0.55) 100%),
+      linear-gradient(145deg,
+        rgba(106,27,44,0.28) 0%,
+        rgba(31,27,90,0.22) 50%,
+        rgba(74,13,20,0.3) 100%);
+
+    background-blend-mode:
+      screen, overlay, normal, normal,
+      normal, normal,
+      multiply, normal;
+
+    animation:rosewindowBreath 7s ease-in-out infinite;
+    box-shadow:
+      /* 内镶烫金框（压印感：左上亮边 + 右下暗边） */
+      inset 0 2px 0 rgba(255,243,163,0.72),
+      inset 0 -2px 0 rgba(58,10,18,0.78),
+      inset 2px 0 0 rgba(255,243,163,0.35),
+      inset -2px 0 0 rgba(58,10,18,0.55),
+      /* 外描金 */
+      0 0 0 1px rgba(244,208,63,0.65),
+      0 0 18px rgba(244,208,63,0.35),
+      0 0 34px rgba(138,28,36,0.22);
+  }
+  @keyframes rosewindowBreath{
+    0%,100%{transform:scale(1) rotate(0deg);filter:saturate(1) brightness(1);}
+    50%{transform:scale(1.012) rotate(0.8deg);filter:saturate(1.25) brightness(1.1);}
+  }
+
+  /* 四角炼金封印 + 外围凯尔特四元符号 */
+  .mandala-mini::before{
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:
+      /* 左上：炼金土元素（▽上横）——用小渐变+十字做符号 */
+      radial-gradient(circle at 8% 8%,
+        rgba(244,208,63,0.0) 0%,
+        rgba(244,208,63,0.0) 10px,
+        rgba(244,208,63,0.55) 10px 11.2px,
+        rgba(58,10,18,0.55) 11.2px 13.5px,
+        rgba(244,208,63,0.22) 13.5px 15.5px,
+        rgba(244,208,63,0.0) 16px 100%),
+      /* 右上：炼金水元素 */
+      radial-gradient(circle at 92% 8%,
+        rgba(244,208,63,0.0) 0%,
+        rgba(244,208,63,0.0) 10px,
+        rgba(244,208,63,0.55) 10px 11.2px,
+        rgba(20,20,80,0.55) 11.2px 13.5px,
+        rgba(244,208,63,0.22) 13.5px 15.5px,
+        rgba(244,208,63,0.0) 16px 100%),
+      /* 左下：炼金火元素 */
+      radial-gradient(circle at 8% 92%,
+        rgba(244,208,63,0.0) 0%,
+        rgba(244,208,63,0.0) 10px,
+        rgba(244,208,63,0.55) 10px 11.2px,
+        rgba(138,28,36,0.55) 11.2px 13.5px,
+        rgba(244,208,63,0.22) 13.5px 15.5px,
+        rgba(244,208,63,0.0) 16px 100%),
+      /* 右下：炼金风元素 */
+      radial-gradient(circle at 92% 92%,
+        rgba(244,208,63,0.0) 0%,
+        rgba(244,208,63,0.0) 10px,
+        rgba(244,208,63,0.55) 10px 11.2px,
+        rgba(100,140,220,0.45) 11.2px 13.5px,
+        rgba(244,208,63,0.22) 13.5px 15.5px,
+        rgba(244,208,63,0.0) 16px 100%);
+  }
+
+  /* 四角的符号内部装饰 + 中央宝石星芒 */
+  .mandala-mini::after{
+    content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:
+      /* 中央星芒爆炸（8角灿金光） */
+      conic-gradient(from 0deg at center,
+        rgba(255,243,163,0.0) 0deg,
+        rgba(255,243,163,0.65) 1deg,
+        rgba(255,243,163,0.0) 3deg,
+        rgba(255,243,163,0.0) 44deg,
+        rgba(255,243,163,0.45) 45deg,
+        rgba(255,243,163,0.0) 47deg,
+        rgba(255,243,163,0.0) 89deg,
+        rgba(255,243,163,0.65) 90deg,
+        rgba(255,243,163,0.0) 92deg,
+        rgba(255,243,163,0.0) 134deg,
+        rgba(255,243,163,0.45) 135deg,
+        rgba(255,243,163,0.0) 137deg,
+        rgba(255,243,163,0.0) 179deg,
+        rgba(255,243,163,0.65) 180deg,
+        rgba(255,243,163,0.0) 182deg,
+        rgba(255,243,163,0.0) 224deg,
+        rgba(255,243,163,0.45) 225deg,
+        rgba(255,243,163,0.0) 227deg,
+        rgba(255,243,163,0.0) 269deg,
+        rgba(255,243,163,0.65) 270deg,
+        rgba(255,243,163,0.0) 272deg,
+        rgba(255,243,163,0.0) 314deg,
+        rgba(255,243,163,0.45) 315deg,
+        rgba(255,243,163,0.0) 317deg
+      );
+    mix-blend-mode:screen;
+    animation:starburstPulse 3.4s ease-in-out infinite;
+  }
+  @keyframes starburstPulse{
+    0%,100%{opacity:0.65;transform:scale(1);}
+    50%{opacity:1;transform:scale(1.06);}
+  }
+
+  /* 正面卡面补充（哥特教堂彩色玻璃背景） */
+  @keyframes corePulseMini{
+    0%,100%{transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+    50%{transform:translate(-50%,-50%) scale(1.06) rotate(6deg);}
+  }
+
+  /* 正面卡面结构 —— 博物馆级文艺复兴细节 */
+  .card-num{
+    position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    font-family:'Cinzel Decorative',serif;font-size:10px;letter-spacing:0.25em;z-index:6;
+    color:#fff3a3;
+    background:
+      linear-gradient(180deg,#fff3a3 0%,#f4d03f 45%,#b8932a 60%,#8b6914 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 10px rgba(244,208,63,0.7);
+    padding:2px 16px 3px;
+  }
+  /* 编号左右：哥特小装饰竖线 */
+  .card-num::before,.card-num::after{
+    content:"❧";position:absolute;top:50%;transform:translateY(-52%);
+    font-size:9px;color:#d4af37;opacity:0.85;
+    text-shadow:0 0 6px rgba(244,208,63,0.55);
+  }
+  .card-num::before{left:-6px;}
+  .card-num::after{right:-6px;content:"❦";}
+
+  .card-illu{
+    position:absolute;left:8px;right:8px;top:22px;bottom:36px;
+    display:flex;align-items:center;justify-content:center;
+    /* 哥特式壁龛拱形：中央发光 + 四色拱形顶 */
+    background:
+      /* 中心光晕 */
+      radial-gradient(ellipse at 50% 48%,
+        rgba(255,243,163,0.42) 0%,
+        rgba(255,225,130,0.22) 24%,
+        rgba(244,208,63,0.08) 46%,
+        rgba(0,0,0,0) 70%),
+      /* 拱形壁龛暗角（模拟雕像龛深度） */
+      radial-gradient(ellipse 82% 100% at 50% 48%,
+        rgba(0,0,0,0) 56%,
+        rgba(10,4,14,0.5) 74%,
+        rgba(10,4,14,0.78) 100%);
+    border-radius:4px;
+    z-index:2;
+  }
+  /* 壁龛拱形外框（金银丝刺绣） */
+  .card-illu::before{
+    content:"";position:absolute;inset:-2px;
+    border-radius:6px;
+    background:
+      linear-gradient(135deg,
+        rgba(255,243,163,0.55) 0%,
+        rgba(212,175,55,0.4) 25%,
+        rgba(139,28,36,0.5) 50%,
+        rgba(212,175,55,0.4) 75%,
+        rgba(255,243,163,0.55) 100%);
+    -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    padding:1.3px;pointer-events:none;
+    filter:drop-shadow(0 0 4px rgba(244,208,63,0.55));
+  }
+  /* 壁龛拱形顶（山墙 gable） */
+  .card-illu::after{
+    content:"";position:absolute;top:-2px;left:50%;transform:translateX(-50%);
+    width:58%;height:16px;
+    /* 尖拱三角形 */
+    clip-path:polygon(0 100%,50% 0,100% 100%);
+    background:linear-gradient(180deg,#fff3a3 0%,#d4af37 40%,#8b1c24 100%);
+    box-shadow:0 0 8px rgba(244,208,63,0.5);
+    pointer-events:none;opacity:0.9;
+  }
+  .card-illu .em{
+    font-size:58px;line-height:1;
+    /* 油画厚涂 + 金箔光泽 */
+    filter:
+      drop-shadow(0 0 14px rgba(244,208,63,0.75))
+      drop-shadow(0 0 34px rgba(244,208,63,0.3))
+      drop-shadow(0 2px 6px rgba(0,0,0,0.7));
+    animation:cardFloat 4s ease-in-out infinite;
+    z-index:3;
+  }
+  @keyframes cardFloat{50%{transform:translateY(-4px) scale(1.04);}}
+  .card-name-cn{
+    position:absolute;bottom:14px;left:0;right:0;text-align:center;
+    font-family:'Noto Serif SC',serif;font-size:13px;font-weight:900;letter-spacing:0.28em;z-index:6;
+    /* 烫金字 —— 多层渐变叠加 + 暗边浮雕 */
+    background:
+      linear-gradient(180deg,#fffce1 0%,#fff3a3 18%,#f4d03f 42%,#d4af37 58%,#b8932a 78%,#8b6914 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:
+      0 0 10px rgba(255,243,163,0.7),
+      0 1px 0 rgba(255,243,163,0.9),
+      0 -1px 0 rgba(58,10,18,0.85);
+  }
+  /* 中文名上下分隔哥特金线 */
+  .card-name-cn::before,.card-name-cn::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);
+    width:62%;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(244,208,63,0.7) 20%,#fff3a3 50%,rgba(244,208,63,0.7) 80%,transparent);
+    box-shadow:0 0 4px rgba(244,208,63,0.55);
+  }
+  .card-name-cn::before{top:-9px;}
+  .card-name-cn::after{bottom:-9px;}
+  .card-name-en{
+    position:absolute;bottom:3px;left:0;right:0;text-align:center;
+    font-family:'Cinzel Decorative',serif;font-size:7px;letter-spacing:0.26em;
+    color:#e8d28e;opacity:0.92;z-index:6;
+    text-shadow:0 0 6px rgba(212,175,55,0.5);
+  }
+  .card-rarity{
+    position:absolute;top:5px;right:5px;z-index:3;
+    font-size:7px;font-family:'Cinzel Decorative',serif;font-weight:700;letter-spacing:0.1em;
+    padding:2px 4px;border-radius:2px;
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(3px);
+  }
+  .rarity-legendary .card-rarity{color:#fff3a3;border:1px solid rgba(255,243,163,0.85);box-shadow:0 0 10px rgba(255,243,163,0.6);animation:legBadgePulse 2s ease-in-out infinite;}
+  .rarity-epic .card-rarity{color:#d49bff;border:1px solid rgba(197,123,255,0.6);}
+  .rarity-rare .card-rarity{color:#7cb8ff;border:1px solid rgba(124,184,255,0.6);}
+  .rarity-common .card-rarity{color:#d1d5db;border:1px solid rgba(209,213,219,0.5);}
+  @keyframes legBadgePulse{50%{box-shadow:0 0 16px rgba(255,243,163,0.95);transform:scale(1.08);}}
+
+  /* 稀有度外框光效 */
+  .rarity-legendary .card-face.front{animation:legGlow 3s ease-in-out infinite;}
+  @keyframes legGlow{
+    0%,100%{filter:drop-shadow(0 0 12px rgba(255,243,163,0.45));}
+    50%{filter:drop-shadow(0 0 28px rgba(255,243,163,0.85));}
+  }
+  .rarity-epic .card-face.front{filter:drop-shadow(0 0 10px rgba(197,123,255,0.45));}
+  .rarity-rare .card-face.front{filter:drop-shadow(0 0 8px rgba(124,184,255,0.4));}
+
+  /* 元素角标（左上） */
+  .card-el{
+    position:absolute;top:5px;left:5px;z-index:3;
+    width:18px;height:18px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:700;
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(3px);
+  }
+  .el-fire{color:#ff9e6b;border:1px solid rgba(255,158,107,0.6);text-shadow:0 0 6px rgba(255,158,107,0.7);}
+  .el-water{color:#7cb8ff;border:1px solid rgba(124,184,255,0.6);text-shadow:0 0 6px rgba(124,184,255,0.7);}
+  .el-air{color:#c7f0ff;border:1px solid rgba(170,230,255,0.6);text-shadow:0 0 6px rgba(170,230,255,0.7);}
+  .el-earth{color:#e7d29a;border:1px solid rgba(231,210,154,0.6);text-shadow:0 0 6px rgba(231,210,154,0.7);}
+  .el-spirit{color:#d49bff;border:1px solid rgba(212,155,255,0.65);text-shadow:0 0 6px rgba(212,155,255,0.75);}
+
+  /* 底部操作提示 */
+  .bottom-hint{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:100;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;
+    padding:12px 22px;border-radius:40px;
+    background:rgba(5,2,15,0.7);backdrop-filter:blur(12px);
+    border:1px solid rgba(212,175,55,0.25);
+    box-shadow:0 10px 40px rgba(0,0,0,0.6),0 0 30px rgba(212,175,55,0.08);
+    pointer-events:none;
+  }
+  .bottom-hint .item{display:flex;align-items:center;gap:8px;pointer-events:auto;}
+  .bottom-hint .key{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:26px;height:26px;padding:0 8px;border-radius:6px;
+    background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.35);
+    font-family:'Cinzel Decorative',serif;font-size:10px;color:var(--gold);letter-spacing:0.05em;
+  }
+  .bottom-hint .txt{font-size:11px;color:var(--text-secondary);letter-spacing:0.08em;}
+  .btn-action{
+    pointer-events:auto;
+    padding:9px 18px;border-radius:30px;cursor:pointer;
+    background:linear-gradient(180deg,var(--gold-light) 0%,var(--gold) 50%,var(--gold-dark) 100%);
+    color:var(--deep0);border:none;
+    font-family:'Noto Serif SC',serif;font-size:12px;font-weight:700;letter-spacing:0.25em;
+    box-shadow:0 4px 18px rgba(212,175,55,0.45);
+    transition:all 0.25s;
+  }
+  .btn-action:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(212,175,55,0.6);}
+  .btn-action.ghost{
+    background:transparent;color:var(--gold);border:1px solid var(--gold);
+    box-shadow:none;
+  }
+  .btn-action.ghost:hover{background:rgba(212,175,55,0.12);}
+  .btn-action.gold-press{
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 32%),
+      linear-gradient(180deg,#fff3a3 0%,#f4d03f 18%,#d4af37 38%,#b8932a 50%,#d4af37 62%,#f4d03f 82%,#fff3a3 100%);
+    color:#4a2f06;
+    border:1px solid #8b6914;
+    font-weight:900;
+    box-shadow:
+      0 6px 22px rgba(244,208,63,0.55),
+      inset 0 1px 0 rgba(255,255,255,0.92),
+      inset 0 -2px 0 rgba(107,68,16,0.7),
+      0 0 2px 2px rgba(255,243,163,0.4);
+    text-shadow:0 1px 0 rgba(255,255,255,0.65), 0 0 10px rgba(255,243,163,0.4);
+    position:relative;overflow:hidden;
+  }
+  .btn-action.gold-press:hover{
+    transform:translateY(-3px) scale(1.04);
+    box-shadow:
+      0 12px 36px rgba(244,208,63,0.75),
+      inset 0 1px 0 rgba(255,255,255,0.95),
+      inset 0 -2px 0 rgba(107,68,16,0.7),
+      0 0 6px 3px rgba(255,243,163,0.55);
+  }
+  .btn-action.gold-press::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.7) 50%, transparent 65%);
+    background-size:240% 240%;
+    animation:btnGoldSweep 2.8s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes btnGoldSweep{
+    0%{background-position:200% 200%;}
+    55%,100%{background-position:-100% -100%;}
+  }
+
+  /* 卡牌详情模态 */
+  .detail-mask{
+    position:fixed;inset:0;z-index:9999;
+    background:rgba(3,1,8,0.88);backdrop-filter:blur(18px);
+    display:none;align-items:flex-start;justify-content:center;
+    padding:40px 20px;overflow-y:auto;
+    animation:maskFade 0.4s ease both;
+  }
+  .detail-mask.open{display:flex;}
+  @keyframes maskFade{from{opacity:0;}to{opacity:1;}}
+  .detail-inner{
+    width:100%;max-width:1100px;
+    animation:detailRise 0.55s cubic-bezier(0.22,1,0.36,1) both;
+  }
+  @keyframes detailRise{from{opacity:0;transform:translateY(40px) scale(0.96);}to{opacity:1;transform:none;}}
+
+  .detail-close{
+    position:sticky;top:0;margin-left:auto;margin-bottom:14px;
+    width:42px;height:42px;border-radius:50%;cursor:pointer;
+    background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.4);
+    color:var(--gold);font-size:20px;display:grid;place-items:center;
+    transition:all 0.25s;z-index:10;
+  }
+  .detail-close:hover{background:rgba(212,175,55,0.22);transform:rotate(90deg);}
+
+  /* 详情头部 */
+  .d-head{
+    display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:stretch;
+    padding:28px;border-radius:12px;margin-bottom:22px;
+    background:
+      linear-gradient(135deg,rgba(10,4,28,0.9),rgba(24,10,46,0.85)),
+      radial-gradient(circle at 0% 0%,rgba(212,175,55,0.18),transparent 50%),
+      radial-gradient(circle at 100% 100%,rgba(166,112,224,0.18),transparent 55%);
+    border:1px solid rgba(212,175,55,0.35);
+    box-shadow:0 30px 80px rgba(0,0,0,0.8),0 0 80px rgba(212,175,55,0.1);
+    position:relative;overflow:hidden;
+  }
+  .d-head::after{
+    content:"";position:absolute;inset:-1px;border-radius:12px;padding:1px;pointer-events:none;
+    background:var(--border-gold);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+  }
+  @media (max-width:820px){.d-head{grid-template-columns:1fr;}}
+
+  /* 大卡展示 */
+  .d-bigcard{
+    position:relative;aspect-ratio:5/8;border-radius:10px;overflow:hidden;
+    background:linear-gradient(160deg,#1a0830 0%,#2d1550 45%,#3a1865 100%);
+    box-shadow:0 20px 60px rgba(0,0,0,0.75),0 0 0 1px rgba(212,175,55,0.4);
+  }
+  .d-bigcard::before{
+    content:"";position:absolute;inset:0;padding:3px;border-radius:10px;
+    background:var(--border-gold);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    pointer-events:none;z-index:3;
+  }
+  .d-bc-num{
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    font-family:'Cinzel Decorative',serif;font-size:16px;color:var(--gold);letter-spacing:0.25em;z-index:2;
+    text-shadow:0 0 14px rgba(212,175,55,0.85);
+  }
+  .d-bc-illu{
+    position:absolute;inset:60px 30px 110px;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at center,rgba(212,175,55,0.18) 0%,transparent 70%);
+    border-radius:6px;
+  }
+  .d-bc-illu .em{
+    font-size:150px;line-height:1;
+    filter:drop-shadow(0 0 30px rgba(244,208,63,0.65)) drop-shadow(0 0 80px rgba(244,208,63,0.3));
+    animation:cardFloat 5s ease-in-out infinite;
+  }
+  .d-bc-name-cn{
+    position:absolute;bottom:60px;left:0;right:0;text-align:center;
+    font-family:'Noto Serif SC',serif;font-size:24px;font-weight:900;letter-spacing:0.45em;
+    background:linear-gradient(180deg,var(--gold-light),var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(212,175,55,0.45);
+    padding-left:0.45em;
+  }
+  .d-bc-name-en{
+    position:absolute;bottom:26px;left:0;right:0;text-align:center;
+    font-family:'Cinzel Decorative',serif;font-size:11px;color:var(--gold);letter-spacing:0.5em;opacity:0.95;
+  }
+  .d-bc-motto{
+    position:absolute;bottom:8px;left:0;right:0;text-align:center;
+    font-size:9px;color:rgba(201,184,150,0.7);letter-spacing:0.2em;font-style:italic;
+  }
+
+  /* 头部右侧信息 */
+  .d-info{display:flex;flex-direction:column;gap:16px;}
+  .d-title-row{
+    display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;
+    padding-bottom:14px;border-bottom:1px solid rgba(212,175,55,0.25);
+  }
+  .d-title-row h2{
+    font-family:'Noto Serif SC',serif;font-weight:900;font-size:36px;letter-spacing:0.15em;
+    background:linear-gradient(180deg,var(--gold-light) 0%,var(--gold) 60%,var(--gold-dark) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 40px rgba(212,175,55,0.35);
+  }
+  .d-title-row .num-tag{
+    font-family:'Cinzel Decorative',serif;font-size:18px;color:var(--gold);letter-spacing:0.2em;
+    padding-bottom:8px;opacity:0.9;
+  }
+  .d-title-row .en-name{
+    font-family:'Cinzel Decorative',serif;font-size:12px;color:var(--text-secondary);letter-spacing:0.45em;
+    padding-bottom:9px;
+  }
+  .d-tags{display:flex;flex-wrap:wrap;gap:8px;}
+  .d-tag{
+    padding:5px 11px;border-radius:20px;
+    font-family:'Cinzel Decorative',serif;font-size:10px;font-weight:700;letter-spacing:0.18em;
+    border:1px solid;background:rgba(0,0,0,0.4);
+  }
+  .d-tag.rarity-legendary{color:#fff3a3;border-color:rgba(255,243,163,0.75);box-shadow:0 0 12px rgba(255,243,163,0.35);}
+  .d-tag.rarity-epic{color:#d49bff;border-color:rgba(197,123,255,0.6);}
+  .d-tag.rarity-rare{color:#7cb8ff;border-color:rgba(124,184,255,0.6);}
+  .d-tag.rarity-common{color:#d1d5db;border-color:rgba(209,213,219,0.5);}
+  .d-tag.el-fire{color:#ff9e6b;border-color:rgba(255,158,107,0.65);}
+  .d-tag.el-water{color:#7cb8ff;border-color:rgba(124,184,255,0.65);}
+  .d-tag.el-air{color:#c7f0ff;border-color:rgba(170,230,255,0.65);}
+  .d-tag.el-earth{color:#e7d29a;border-color:rgba(231,210,154,0.65);}
+  .d-tag.el-spirit{color:#d49bff;border-color:rgba(212,155,255,0.7);}
+
+  .d-motto-box{
+    padding:14px 18px;border-radius:6px;
+    background:linear-gradient(135deg,rgba(212,175,55,0.1),rgba(166,112,224,0.08));
+    border-left:3px solid var(--gold);
+    font-family:'Noto Serif SC',serif;font-size:14px;line-height:1.9;font-style:italic;
+    color:var(--gold-light);
+  }
+  .d-motto-box::before{content:"「 ";opacity:0.6;}
+  .d-motto-box::after{content:" 」";opacity:0.6;}
+
+  /* =========================
+     ❖ 三连启示 3-CARD SPREAD
+     ========================= */
+  .three-preview{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
+    padding:24px 14px 28px;
+  }
+  @media (max-width:960px){.three-preview{grid-template-columns:1fr;gap:22px;}}
+  .tp-item{display:flex;flex-direction:column;align-items:center;gap:12px;}
+  .tp-label{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:7px 16px;border-radius:22px;border:1px solid;
+    font-family:'Cinzel Decorative',serif;font-size:11px;font-weight:700;letter-spacing:0.2em;
+  }
+  .tp-ic{font-size:15px;}
+  .tp-t{font-family:'Noto Serif SC',serif;font-size:14px;letter-spacing:0.3em;}
+  .tp-s{font-size:9px;opacity:0.75;}
+
+  /* 三连大卡（大师版画·勃艮第红/深靛/灿金油画风） */
+  .tp-card{
+    position:relative;width:100%;max-width:230px;aspect-ratio:50 / 78;
+    border-radius:12px;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:16px 10px;
+    /* 伦勃朗天光 + 哥特彩窗 + 油画笔触 —— 与正面卡面风格统一 */
+    background:
+      /* 天光倾泻（伦勃朗戏剧性光） */
+      radial-gradient(ellipse 180% 90% at 50% 0%,
+        rgba(255,236,176,0.55) 0%,
+        rgba(255,215,130,0.32) 18%,
+        rgba(212,120,70,0.12) 36%,
+        rgba(0,0,0,0) 54%),
+      /* 左上文艺复兴侧窗补光 */
+      radial-gradient(ellipse 70% 100% at 10% 40%,
+        rgba(255,200,140,0.22) 0%,
+        rgba(255,200,140,0) 50%),
+      /* 哥特教堂四色彩窗竖条（带铅条） */
+      repeating-linear-gradient(90deg,
+        rgba(106,27,44,0.55) 0px 22px,
+        rgba(244,208,63,0.08) 22px 22.8px,
+        rgba(20,20,80,0.55) 22.8px 44px,
+        rgba(244,208,63,0.08) 44px 44.8px,
+        rgba(26,80,70,0.42) 44.8px 66px,
+        rgba(244,208,63,0.08) 66px 66.8px,
+        rgba(90,18,32,0.58) 66.8px 88px,
+        rgba(244,208,63,0.08) 88px 88.8px),
+      /* 油画笔触厚重斑点 */
+      radial-gradient(circle at 22% 16%, rgba(180,80,30,0.32) 0.9px, transparent 2.4px),
+      radial-gradient(circle at 70% 42%, rgba(138,28,36,0.3) 0.8px, transparent 2.6px),
+      radial-gradient(circle at 40% 70%, rgba(30,26,110,0.28) 1px, transparent 2.8px),
+      radial-gradient(circle at 88% 86%, rgba(90,58,16,0.34) 0.7px, transparent 2.4px),
+      /* 主底色：勃艮第红 → 深靛蓝，做旧暗金感 */
+      linear-gradient(165deg,
+        #1a0510 0%,
+        #3a0a18 8%,
+        #5a1124 18%,
+        #6a1b2c 28%,
+        #521438 38%,
+        #341852 48%,
+        #1e1a5a 58%,
+        #281a5a 68%,
+        #4a1138 78%,
+        #5a1024 88%,
+        #2a0814 100%);
+    background-size:
+      auto,auto,auto,
+      16px 16px,22px 22px,20px 20px,24px 24px,
+      auto;
+    /* 外阴影 + 外描金 + 内压印浮雕 + 暗角 */
+    box-shadow:
+      0 22px 50px rgba(0,0,0,0.8),
+      0 0 0 1px rgba(201,161,55,0.92),
+      0 0 46px rgba(244,208,63,0.3),
+      0 0 80px rgba(138,28,36,0.22),
+      /* 压印浮雕 */
+      inset 0 2.5px 0 rgba(255,243,163,0.38),
+      inset 0 -4.5px 0 rgba(14,6,6,0.72),
+      inset 2.5px 0 0 rgba(255,236,153,0.2),
+      inset -2.5px 0 0 rgba(14,6,6,0.46),
+      /* 内暗角 */
+      inset 0 0 28px rgba(0,0,0,0.64),
+      inset 0 0 56px rgba(244,208,63,0.1);
+  }
+  /* 双色金银丝刺绣边框（与front::before同步） */
+  .tp-card::before{
+    content:"";position:absolute;inset:0;padding:2.5px;pointer-events:none;z-index:2;
+    background:
+      linear-gradient(130deg,
+        #fff3a3 0%,
+        #d4af37 12%,
+        #8b1c24 22%,
+        #d4af37 32%,
+        #fff3a3 48%,
+        #d4af37 64%,
+        #521438 76%,
+        #d4af37 86%,
+        #fff3a3 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    border-radius:12px;
+    box-shadow:inset 0 0 22px rgba(255,243,163,0.35);
+    animation:tpFrameShimmer 6.5s ease-in-out infinite;
+  }
+  @keyframes tpFrameShimmer{
+    0%,100%{filter:brightness(1);}
+    50%{filter:brightness(1.22) saturate(1.28);}
+  }
+  /* 油画清漆反光扫掠 */
+  .tp-card::after{
+    content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:3;
+    background:
+      linear-gradient(145deg,
+        transparent 0%,
+        transparent 28%,
+        rgba(255,243,163,0.18) 36%,
+        rgba(255,255,255,0.34) 40%,
+        rgba(255,243,163,0.16) 44%,
+        transparent 52%,
+        transparent 100%);
+    background-size:220% 220%;
+    animation:tpVarnishSweep 9s ease-in-out infinite;
+    mix-blend-mode:overlay;
+    opacity:0.95;
+  }
+  @keyframes tpVarnishSweep{
+    0%,100%{background-position:14% 10%;}
+    50%{background-position:86% 90%;}
+  }
+  .tp-card.rarity-legendary{
+    box-shadow:
+      0 24px 54px rgba(0,0,0,0.86),
+      0 0 0 1px rgba(244,208,63,0.98),
+      0 0 56px rgba(255,243,163,0.45),
+      0 0 100px rgba(138,28,36,0.28),
+      inset 0 3px 0 rgba(255,243,163,0.52),
+      inset 0 -5px 0 rgba(14,6,6,0.76),
+      inset 3px 0 0 rgba(255,236,153,0.28),
+      inset -3px 0 0 rgba(14,6,6,0.5),
+      inset 0 0 30px rgba(0,0,0,0.6),
+      inset 0 0 60px rgba(244,208,63,0.18);
+    animation:tpLegendaryGlow 4.2s ease-in-out infinite;
+  }
+  @keyframes tpLegendaryGlow{
+    0%,100%{filter:brightness(1) saturate(1);}
+    50%{filter:brightness(1.18) saturate(1.32);}
+  }
+  .tp-card.rarity-epic{filter:drop-shadow(0 0 16px rgba(212,155,255,0.28));}
+  .tp-card.rarity-rare{filter:drop-shadow(0 0 12px rgba(124,184,255,0.22));}
+  .tp-card.rarity-common{filter:brightness(0.94) saturate(0.92);}
+
+  .tp-item.tp-past .tp-card{transform:rotate(-3deg) translateY(6px);}
+  .tp-item.tp-now  .tp-card{transform:translateY(-10px) scale(1.035);z-index:2;}
+  .tp-item.tp-fut  .tp-card{transform:rotate(3deg) translateY(6px);}
+
+  /* 三连卡编号：烫金字+哥特装饰 */
+  .tpc-num{
+    font-family:'Cinzel Decorative',serif;font-weight:900;font-size:11px;letter-spacing:0.32em;
+    z-index:5;position:relative;
+    background:linear-gradient(180deg,#fffce1 0%,#fff3a3 22%,#f4d03f 46%,#d4af37 62%,#b8932a 82%,#8b6914 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 10px rgba(255,243,163,0.7),0 1px 0 rgba(255,243,163,0.85);
+  }
+  .tpc-num::before,.tpc-num::after{
+    content:"❧";display:inline-block;font-size:10px;color:#d4af37;opacity:0.9;margin:0 8px;vertical-align:1px;
+    text-shadow:0 0 6px rgba(244,208,63,0.55);
+  }
+  .tpc-num::after{content:"❦";}
+
+  .tpc-illu{
+    width:74%;aspect-ratio:1;border-radius:50%;
+    display:grid;place-items:center;position:relative;z-index:5;
+    background:
+      /* 壁龛拱形发光中心 */
+      radial-gradient(circle at 32% 28%, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0) 28%),
+      radial-gradient(circle at 50% 50%,
+        rgba(255,243,163,0.58) 0%,
+        rgba(255,215,130,0.34) 28%,
+        rgba(212,120,70,0.16) 48%,
+        rgba(31,27,90,0.22) 72%,
+        rgba(14,6,18,0.55) 100%);
+    box-shadow:
+      0 0 32px rgba(255,243,163,0.55),
+      inset 0 0 20px rgba(255,243,163,0.6),
+      inset 0 -5px 14px rgba(80,50,10,0.45),
+      0 0 62px rgba(244,208,63,0.22);
+    border:1.4px solid rgba(255,243,163,0.78);
+  }
+  /* 壁龛外刺绣框 */
+  .tpc-illu::before{
+    content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
+    background:
+      conic-gradient(from 0deg,#fff3a3,#d4af37,#8b1c24,#521438,#8b1c24,#d4af37,#fff3a3);
+    -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    padding:1.3px;
+    filter:drop-shadow(0 0 6px rgba(244,208,63,0.6));
+  }
+  .tpc-illu .em{font-size:66px;filter:
+      drop-shadow(0 0 16px rgba(244,208,63,0.78))
+      drop-shadow(0 0 38px rgba(244,208,63,0.32))
+      drop-shadow(0 3px 8px rgba(0,0,0,0.75));
+    position:relative;z-index:6;}
+  .tpc-name{
+    font-family:'Noto Serif SC',serif;font-weight:900;font-size:16px;letter-spacing:0.3em;z-index:5;position:relative;
+    background:linear-gradient(180deg,#fffce1 0%,#fff3a3 20%,#f4d03f 46%,#d4af37 64%,#b8932a 82%,#8b6914 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:
+      0 0 12px rgba(255,243,163,0.72),
+      0 1px 0 rgba(255,243,163,0.9),
+      0 -1px 0 rgba(58,10,18,0.9);
+  }
+  .tpc-en{
+    font-family:'Cinzel Decorative',serif;font-size:8.5px;letter-spacing:0.36em;
+    color:#f0dd9e;opacity:0.94;margin-top:-6px;z-index:5;position:relative;
+    text-shadow:0 0 6px rgba(212,175,55,0.6);
+  }
+  .tpc-tag{
+    padding:3px 12px;border-radius:13px;border:1px solid;
+    font-family:'Cinzel Decorative',serif;font-size:9px;font-weight:700;letter-spacing:0.22em;
+    background:rgba(26,10,40,0.6);
+    backdrop-filter:blur(2px);
+    z-index:5;position:relative;
+  }
+  .tpc-tag.rarity-legendary{color:#fff3a3;border-color:rgba(255,243,163,0.78);box-shadow:0 0 12px rgba(255,243,163,0.5);}
+  .tpc-tag.rarity-epic{color:#f0dcff;border-color:rgba(212,155,255,0.8);box-shadow:0 0 10px rgba(212,155,255,0.35);}
+  .tpc-tag.rarity-rare{color:#d9eaff;border-color:rgba(124,184,255,0.8);box-shadow:0 0 10px rgba(124,184,255,0.32);}
+  .tpc-tag.rarity-common{color:#efe5cc;border-color:rgba(239,229,204,0.62);}
+
+  .tp-motto{
+    width:92%;text-align:center;
+    font-family:'Noto Serif SC',serif;font-size:12px;line-height:1.9;font-style:italic;
+    color:var(--gold-light);opacity:0.85;
+    padding:8px 10px;border-radius:5px;
+    background:rgba(0,0,0,0.3);border-left:2px solid var(--gold);border-right:2px solid var(--gold);
+  }
+
+  @keyframes tpGoldShimmer{
+    0%,100%{filter:brightness(1) saturate(1);}
+    50%{filter:brightness(1.18) saturate(1.2);}
+  }
+
+  /* 三卡合相 · 综合解读 */
+  .three-syn-grid{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;
+  }
+  @media (max-width:900px){.three-syn-grid{grid-template-columns:1fr;}}
+  .syn-box{
+    padding:16px 18px;border-radius:8px;
+    background:
+      radial-gradient(ellipse at 10% 0%, rgba(212,175,55,0.14) 0%, rgba(212,175,55,0) 40%),
+      rgba(0,0,0,0.4);
+    border:1px solid rgba(212,175,55,0.22);
+  }
+  .syn-box.syn-gold{
+    grid-column:1 / -1;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,243,163,0.18) 0%, rgba(255,243,163,0) 45%),
+      linear-gradient(135deg, rgba(212,175,55,0.12) 0%, rgba(166,112,224,0.1) 100%),
+      rgba(0,0,0,0.55);
+    border:1px solid rgba(255,243,163,0.4);
+    box-shadow:0 0 20px rgba(212,175,55,0.18);
+  }
+  .syn-lb{
+    display:inline-block;padding:4px 14px;margin-bottom:10px;border-radius:3px;
+    font-family:'Cinzel Decorative',serif;font-size:10px;font-weight:700;letter-spacing:0.3em;
+    background:linear-gradient(90deg,var(--gold),var(--gold-light));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    border-bottom:1px solid rgba(212,175,55,0.45);
+  }
+  .syn-box p{
+    font-family:'Noto Serif SC',serif;font-size:14px;line-height:2;letter-spacing:0.02em;
+    color:var(--text-primary);
+  }
+
+  /* 三卡单详解中 compact head */
+  .d-head-small{grid-template-columns:1fr !important;padding:16px 18px !important;gap:14px !important;}
+  .d-head-small::before{display:none;}
+  .d-head-small .d-tags{gap:8px;}
+  .d-head-small .d-motto-box{padding:10px 14px;font-size:13px;}
+
+  /* 子章节标题（三卡详情中复用） */
+  .sub-sec-t{
+    font-family:'Noto Serif SC',serif;font-size:16px;font-weight:700;letter-spacing:0.25em;
+    color:var(--gold-light);
+    margin:26px 0 14px;padding-left:12px;
+    border-left:4px solid var(--gold);
+  }
+  .sub-sec-t .ic{margin-right:8px;}
+
+  /* 属性网格 */
+  .attrs-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+  }
+  @media (max-width:600px){.attrs-grid{grid-template-columns:repeat(2,1fr);}}
+  .attr-box{
+    padding:10px 12px;border-radius:5px;
+    background:rgba(0,0,0,0.35);
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .attr-box .lb{
+    font-family:'Cinzel Decorative',serif;font-size:9px;color:var(--gold);letter-spacing:0.2em;
+    opacity:0.85;margin-bottom:4px;
+  }
+  .attr-box .vl{
+    font-family:'Noto Serif SC',serif;font-size:13px;font-weight:600;color:var(--text-primary);
+    letter-spacing:0.05em;line-height:1.4;
+  }
+
+  /* 详情章节 */
+  .section{
+    margin-bottom:22px;padding:24px;border-radius:10px;
+    background:rgba(10,4,24,0.85);
+    border:1px solid rgba(255,255,255,0.06);
+    backdrop-filter:blur(8px);
+  }
+  .sec-title{
+    display:flex;align-items:center;gap:12px;margin-bottom:18px;
+    padding-bottom:12px;border-bottom:1px solid rgba(212,175,55,0.22);
+  }
+  .sec-title .tag-icon{
+    width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(135deg,rgba(212,175,55,0.22),rgba(166,112,224,0.2));
+    border:1px solid rgba(212,175,55,0.4);
+  }
+  .sec-title h3{
+    font-family:'Noto Serif SC',serif;font-size:18px;font-weight:700;letter-spacing:0.2em;
+    color:var(--gold-light);
+  }
+  .sec-title h3 small{
+    display:block;font-family:'Cinzel Decorative',serif;font-size:10px;
+    color:var(--gold);letter-spacing:0.35em;margin-top:3px;opacity:0.85;font-weight:400;
+  }
+
+  /* 故事章节 */
+  .story-p{
+    font-family:'Noto Serif SC',serif;font-size:15px;line-height:2.15;
+    color:var(--text-primary);letter-spacing:0.02em;text-indent:2em;
+  }
+  .story-p + .story-p{margin-top:10px;}
+  .story-highlight{
+    display:inline-block;padding:1px 6px;margin:0 2px;border-radius:3px;
+    background:linear-gradient(135deg,rgba(212,175,55,0.22),rgba(166,112,224,0.18));
+    color:var(--gold-light);font-weight:600;
+  }
+
+  /* 正/逆位双栏 */
+  .dual-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:16px;
+  }
+  @media (max-width:760px){.dual-grid{grid-template-columns:1fr;}}
+  .dir-col{
+    padding:18px;border-radius:6px;
+    border:1px solid;
+  }
+  .dir-col.upright{
+    background:linear-gradient(180deg,rgba(50,160,90,0.1),rgba(50,160,90,0.02));
+    border-color:rgba(126,255,168,0.3);
+  }
+  .dir-col.reversed{
+    background:linear-gradient(180deg,rgba(220,90,60,0.1),rgba(220,90,60,0.02));
+    border-color:rgba(255,158,107,0.3);
+  }
+  .dir-head{
+    display:flex;align-items:center;gap:10px;margin-bottom:14px;
+    padding-bottom:10px;border-bottom:1px dashed rgba(255,255,255,0.08);
+  }
+  .dir-col.upright .dir-head{color:#7effa8;border-bottom-color:rgba(126,255,168,0.22);}
+  .dir-col.reversed .dir-head{color:#ff9e6b;border-bottom-color:rgba(255,158,107,0.22);}
+  .dir-head .ic{font-size:22px;}
+  .dir-head .t{font-family:'Noto Serif SC',serif;font-size:15px;font-weight:700;letter-spacing:0.25em;}
+  .dir-head .s{font-family:'Cinzel Decorative',serif;font-size:10px;letter-spacing:0.3em;opacity:0.8;margin-left:auto;}
+  .dim-block + .dim-block{margin-top:14px;}
+  .dim-block .dim-lb{
+    display:inline-block;padding:3px 10px;margin-bottom:6px;border-radius:2px;
+    font-family:'Cinzel Decorative',serif;font-size:10px;letter-spacing:0.18em;font-weight:700;
+    background:rgba(212,175,55,0.12);color:var(--gold);border:1px solid rgba(212,175,55,0.25);
+  }
+  .dim-block p{
+    font-family:'Noto Serif SC',serif;font-size:14px;line-height:1.95;
+    color:var(--text-primary);letter-spacing:0.02em;
+  }
+
+  /* 技能列表 */
+  .skill-list{display:flex;flex-direction:column;gap:12px;}
+  .skill-item{
+    display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:flex-start;
+    padding:14px;border-radius:7px;
+    background:linear-gradient(135deg,rgba(26,10,44,0.9),rgba(10,4,24,0.9));
+    border:1px solid rgba(212,175,55,0.18);
+    transition:all 0.25s;
+  }
+  .skill-item:hover{
+    transform:translateX(4px);
+    border-color:rgba(212,175,55,0.45);
+    box-shadow:-4px 0 24px rgba(212,175,55,0.15);
+  }
+  .skill-ic{
+    width:52px;height:52px;border-radius:10px;
+    display:grid;place-items:center;font-size:26px;
+    background:radial-gradient(circle at 30% 30%,rgba(255,243,163,0.3),rgba(139,105,20,0.15) 70%);
+    border:1px solid rgba(212,175,55,0.4);
+    flex-shrink:0;
+  }
+  .skill-body{}
+  .skill-name{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;
+  }
+  .skill-name .n{
+    font-family:'Noto Serif SC',serif;font-size:15px;font-weight:700;letter-spacing:0.18em;
+    color:var(--gold-light);
+  }
+  .skill-name .tp{
+    font-family:'Cinzel Decorative',serif;font-size:9px;letter-spacing:0.15em;
+    padding:2px 8px;border-radius:10px;
+    background:rgba(166,112,224,0.15);color:#d49bff;border:1px solid rgba(197,123,255,0.35);
+  }
+  .skill-name .tp.active{background:rgba(50,160,90,0.15);color:#7effa8;border-color:rgba(126,255,168,0.35);}
+  .skill-name .tp.passive{background:rgba(240,180,60,0.15);color:#ffd76b;border-color:rgba(255,215,107,0.35);}
+  .skill-desc{
+    font-family:'Noto Serif SC',serif;font-size:13.5px;line-height:1.9;
+    color:var(--text-primary);letter-spacing:0.02em;
+  }
+  .skill-cost{
+    margin-top:6px;font-size:11px;color:var(--text-secondary);letter-spacing:0.08em;
+    display:flex;gap:14px;flex-wrap:wrap;
+  }
+  .skill-cost span b{color:var(--gold);font-family:'Cinzel Decorative',serif;font-weight:700;}
+
+  /* 行动建议列表 */
+  .advice-list{display:flex;flex-direction:column;gap:14px;}
+  .advice-item{
+    display:grid;grid-template-columns:36px 1fr;gap:14px;align-items:flex-start;
+    padding:14px 16px;border-radius:6px;
+    background:linear-gradient(90deg,rgba(60,120,240,0.08),transparent 70%);
+    border-left:3px solid rgba(100,150,255,0.7);
+  }
+  .advice-item:nth-child(2){border-left-color:rgba(212,175,55,0.8);background:linear-gradient(90deg,rgba(212,175,55,0.08),transparent 70%);}
+  .advice-item:nth-child(3){border-left-color:rgba(126,255,168,0.8);background:linear-gradient(90deg,rgba(50,160,90,0.08),transparent 70%);}
+  .advice-item:nth-child(4){border-left-color:rgba(255,158,107,0.8);background:linear-gradient(90deg,rgba(255,158,107,0.08),transparent 70%);}
+  .advice-num{
+    width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;
+    font-family:'Cinzel Decorative',serif;font-size:14px;font-weight:700;
+    color:var(--deep0);
+    background:linear-gradient(180deg,var(--gold-light),var(--gold));
+    box-shadow:0 4px 12px rgba(212,175,55,0.35);
+    flex-shrink:0;
+  }
+  .advice-body .scn{
+    font-family:'Noto Serif SC',serif;font-size:13px;font-weight:700;letter-spacing:0.15em;
+    color:var(--gold-light);margin-bottom:5px;
+  }
+  .advice-body .txt{
+    font-family:'Noto Serif SC',serif;font-size:14px;line-height:1.9;
+    color:var(--text-primary);letter-spacing:0.02em;
+  }
+  .advice-body .txt b{color:var(--gold);font-weight:600;}
+
+  /* 抽中特效层 */
+  .fx-layer{position:fixed;inset:0;z-index:500;pointer-events:none;}
+
+  /* 响应式 */
+  @media (max-width:680px){
+    .top-bar{padding:12px 16px;}
+    .top-bar h1{font-size:16px;}
+    .legend{display:none;}
+    .arcana-card{width:72px;height:115px;}
+    .card-num{font-size:7px;}
+    .card-name-cn{font-size:8px;letter-spacing:0.15em;bottom:11px;}
+    .card-name-en{font-size:5px;bottom:3px;}
+    .card-illu{left:4px;right:4px;top:14px;bottom:24px;}
+    .card-illu .em{font-size:34px;}
+    .altar{width:100px;height:100px;}
+    .altar-core{width:50px;height:50px;font-size:20px;}
+    .bottom-hint{padding:8px 14px;gap:10px;}
+    .bottom-hint .txt{display:none;}
+    .d-head{padding:16px;gap:18px;}
+    .d-title-row h2{font-size:26px;}
+    .d-bc-illu{inset:40px 20px 80px;}
+    .d-bc-illu .em{font-size:90px;}
+    .d-bc-name-cn{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+<canvas id="auroraCanvas"></canvas>
+<div class="fx-layer" id="fxLayer"></div>
+
+<!-- 顶栏 -->
+<header class="top-bar">
+  <div class="brand">
+    <h1>秘 仪 之 环</h1>
+    <div class="sub">二 十 二 道 原 型 之 轮</div>
+    <p>THE MAJOR ARCANA · CIRCULAR ORACLE</p>
+  </div>
+  <div class="legend">
+    <span class="dot"></span>
+    <span>拖拽旋转 · 单击查看 · 中心对齐即为抽牌</span>
+  </div>
+</header>
+
+<!-- 环形舞台 -->
+<div class="wheel-stage" id="wheelStage">
+  <div class="wheel" id="wheel">
+    <div class="altar">
+      <div class="altar-label">✦ 当 前 之 选 ✦</div>
+      <div class="altar-ring"></div>
+      <div class="altar-core" id="altarCore">XXII</div>
+    </div>
+    <!-- 22张卡牌 JS动态生成 -->
+  </div>
+</div>
+
+<!-- 底部提示 -->
+<footer class="bottom-hint">
+  <div class="item"><span class="key">← →</span><span class="txt">微调旋转</span></div>
+  <div class="item"><span class="key">拖拽</span><span class="txt">旋转牌环</span></div>
+  <div class="item"><span class="key">点击</span><span class="txt">查看卡牌 / 抽中</span></div>
+  <button class="btn-action" id="btnDraw">✦ 抽 取 此 牌 ✦</button>
+  <button class="btn-action ghost" id="btnRandom">✧ 随 机 启 示 ✧</button>
+  <button class="btn-action gold-press" id="btnDrawThree">❖ 三 连 启 示 ❖</button>
+</footer>
+
+<!-- 卡牌详情模态 -->
+<div class="detail-mask" id="detailMask">
+  <div class="detail-inner" id="detailInner">
+    <!-- JS动态填充 -->
+  </div>
+</div>
+
+<script>
+/* ===================================================================
+   0. 22张大阿尔卡纳完整数据
+   含：基础 + 稀有度/元素 + 背景故事 + 属性说明 + 技能效果 + 使用建议
+   =================================================================== */
+const TAROT_DATA = [
+  {
+    id:0, key:"TheFool", num:"0 · XXII", nameCn:"愚者", nameEn:"THE FOOL", emoji:"🃏",
+    rarity:"legendary", rarityName:"传说",
+    element:"spirit", elementName:"灵", elIcon:"✦",
+    motto:"世界不会承诺给勇敢者终点，但一定为每一个迈出第一步的人，准备了独一无二的风景。",
+    upright:{
+      career:"你正走在一段崭新职业旅程的起点，内心燃烧着无畏的好奇心。不要被旁人的经验主义束缚脚步，此刻最重要的是相信直觉、迈出第一步。即便经验不足，你的热情和真诚也会吸引贵人相助。保持开放学习的姿态，大胆尝试新角色或新领域。",
+      love:"在感情中你拥有初生婴儿般纯净的心。若你单身，请以游戏般的轻松态度去邂逅，不必过度规划未来；若已有伴侣，请重拾初恋时的赤子之心，一起去冒险做些疯狂小事。真诚的傻气远胜精心设计的套路。",
+      spirit:"灵性层面，你被邀请释放对'正确答案'的执念。宇宙把你推到悬崖边上，不是要你坠落，而是要你信任风会托举你。允许自己对未知说一声'好'，相信生命之流自有其智慧。真正的成长，往往发生在计划之外。"
+    },
+    reverse:{
+      career:"职场上你可能陷入了'为了冒险而冒险'的冲动。跳槽、创业或转型之前，请先确认自己是出于热爱还是逃避。若发现计划漏洞百出，不要硬着头皮前行，停下来补全信息再走更稳妥。鲁莽不是勇气，草率的愚者会摔下悬崖。",
+      love:"感情里你或许表现得过度自我中心，以'纯真'为名为任性开脱。也可能是不敢做出真正的承诺，总在关键时刻逃离亲密。请反思：你是害怕受伤，还是从未真正准备好去爱？成长意味着为自己的选择负责。",
+      spirit:"灵性上你可能陷入了虚无主义的'自由幻觉'。什么都可以不代表什么都值得，边界与自律同样神圣。请重新审视：你真的在信任生命，还是在用'随遇而安'逃避深层功课？扎根，才能真正飞翔。"
+    },
+    story:["在创世之初的金色黎明，第一位灵魂从宇宙的心中走出，他的名字叫做<span class='story-highlight'>愚者</span>。他没有地图、没有行李、没有恐惧，肩上只扛着一根系着小布包的木棍，包里装着宇宙给予他的唯一礼物——<span class='story-highlight'>无限可能性的种子</span>。",
+      "他来到悬崖边，智者在身后呼喊：'前方是深渊！'愚者却只是微笑，因为他听见脚下深渊中有风在歌唱。他迈出那一步，不是因为他相信自己不会坠落，而是因为他相信<span class='story-highlight'>坠落本身就是飞行的开始</span>。就在他脚尖离开地面的那一瞬间，深渊中绽放出千万朵金色的光之花，将他轻轻托举。",
+      "自此以后，每一次灵魂敢于踏出'明知不可为而为之'的那一步，愚者的玫瑰就会在其心中悄然绽放。他是<span class='story-highlight'>原型世界的第零号存在</span>——比魔术师更早，比女祭司更原初，因为一切创造、一切旅程、一切英雄史诗，都必须从'毫无准备的一跃'才能真正开始。"
+    ],
+    attrs:{
+      number:"0 / 22（阿尔法与奥米伽）",
+      archetype:"永远的少年 / 神圣傻瓜 / 原初之人",
+      hebrewLetter:"א Aleph（牛·呼吸·一千）",
+      planet:"天王星 Uranus",
+      elementSpirit:"风 + 灵（纯粹的未分化潜能）",
+      chakra:"顶轮 + 心轮（信任与敞开）",
+      season:"春分 · 一切事物的起点",
+      direction:"正前方 · 未知之路"
+    },
+    skills:[
+      {name:"无畏一跃", icon:"🦘", type:"active", desc:"在没有任何安全保障的领域踏出第一步，获得<span class='story-highlight'>宇宙级别的运气加持</span>，持续30天。此技能激活期间，所有'第一次尝试的事'成功率翻倍，且失败后必然获得'意料之外的馈赠'。", cost:["消耗：全部安全感", "冷却：1次/重大人生节点"]},
+      {name:"天真之盾", icon:"🛡️", type:"passive", desc:"被动免疫一切'经验主义的枷锁'、'他人否定的毒舌'、'传统规则的束缚'。任何试图用'你应该'来定义你的能量都会被自动反弹。此技能<span class='story-highlight'>永远在线，无需主动激活</span>。", cost:["自动触发", "代价：偶尔被世人称为'傻子'"]},
+      {name:"奇迹背包", icon:"🎒", type:"active", desc:"从肩上那看似空无一物的小布包里，取出一件<span class='story-highlight'>当下最需要的东西</span>——可能是一句陌生人的善意、一张意外到来的车票、一个刚好出现在转角的机会。物品大小不超过一只猫，但意义价值无法估量。", cost:["消耗：一份纯粹的相信", "冷却：3次/月，勿过度使用"]},
+      {name:"风之伙伴", icon:"🌬️", type:"passive", desc:"每当你站在悬崖边缘（物理或隐喻层面），自动召唤风之精灵托举你，<span class='story-highlight'>确保不会真正坠落</span>。这不是免于失败，而是确保失败永远只是另一层台阶。", cost:["被动技能", "触发条件：必须真的站到悬崖边，站在安全区无效"]}
+    ],
+    advice:[
+      {scenario:"✨ 当你抽到这张牌作为日运", text:"<b>今天就是用来'第一次尝试'的一天。</b>选一件你一直想做但总说'等准备好了'的小事——比如给陌生人一个赞美、尝试一种从没吃过的食物、走一条从没走过的回家路线。今天的'第一次'，将在未来结出你想象不到的果实。"},
+      {scenario:"💼 抽到这张牌回答职业抉择", text:"<b>选择那个让你最害怕也最兴奋的选项。</b>如果两个选择一个'稳妥但无聊'，一个'未知但热血'，请毫不犹豫地选后者。愚者的职业路径从来不是'安全的上升阶梯'，而是<span class='story-highlight'>螺旋上升的冒险之旅</span>。"},
+      {scenario:"💞 抽到这张牌回答感情困惑", text:"<b>摘掉'恋爱兵法'的眼镜。</b>如果你正在纠结'该不该主动''该不该回消息''该怎样表现'，请把所有策略扔掉，做最真实的你。愚者的爱情是<span class='story-highlight'>不完美但真实的联结</span>，胜过一切完美演技编织的幻影。"},
+      {scenario:"🧘 抽到这张牌作为灵性功课", text:"<b>今天练习'什么都不计划'地生活一小时。</b>不看手机，不查地图，不问目的地，只是跟着脚步和直觉走。允许自己迷路，允许一切发生。你会发现：<span class='story-highlight'>迷路时你才会真正遇见自己</span>。"}
+    ]
+  },
+  {
+    id:1, key:"TheMagician", num:"I", nameCn:"魔术师", nameEn:"THE MAGICIAN", emoji:"✨",
+    rarity:"epic", rarityName:"史诗",
+    element:"air", elementName:"风", elIcon:"🜁",
+    motto:"真正的魔法，从来不是从无变有；而是看见你早已拥有的一切，然后勇敢地挥舞它们。",
+    upright:{
+      career:"你正处于将'想法'转化为'现实'的黄金通道。所有工具、人脉、时机都已在你桌上。请停止观望，拿起那根魔杖——把你最疯狂的点子拆解为第一个可执行的小步骤。你的专注力此刻就是最强的炼金术，能够点石成金。",
+      love:"感情中你魅力全开，懂得用语言与行动精准表达心意。单身者可主动出击，你的真诚与机智会打动对方；有伴者可施展创意，设计一次难忘的约会或惊喜。爱是一门艺术，而你此刻就是最娴熟的工匠。",
+      spirit:"你被提醒：你不是命运的木偶，而是共同创造者。意识、意志、语言、行动——这四件神圣工具已全部交付于你。请告诉自己：'我拥有实现一切所需的力量。' 从今日起，为你的每一个心念和选择负责。"
+    },
+    reverse:{
+      career:"工作中你可能流于表面的花哨，缺少真正落地的执行。或者，你明明手握好牌，却因为自我怀疑迟迟不出手。请检查：你是否在等一个'完美'的信号？请记住，魔术师最核心的能力不是天赋，而是开始。",
+      love:"感情里可能出现操控或谎言——无论是你对对方，还是对方对你。沟通中暗藏心机，承诺华而不实。若你是追求者，请摘下套路的面具，真心才能换真心；若你是被追求者，请擦亮眼睛，区分甜言与真言。",
+      spirit:"你可能陷入了'我不够好'的幻觉，把自己的力量拱手让给他人或外部环境。请回到呼吸，重新连接内在那股原初的创造力。你不需要向任何人借用魔力，你本身就是魔法的源头。"
+    },
+    story:["创世之后，当第一道闪电劈开混沌，<span class='story-highlight'>魔术师</span>从那道闪电的火花中诞生。他是宇宙中第一个学会'说'的存在——当他开口说出第一个词，那个词就变成了实物。他并非从虚空中创造，而是<span class='story-highlight'>唤醒沉睡在混沌中的可能性</span>。",
+      "他的圣坛上永远摆着四件法器：<span class='story-highlight'>权杖、圣杯、宝剑、星币</span>——对应火、水、风、土四大元素，也对应意志、情感、思维、行动四种能力。他并非天赋异禀，而是第一个发现：<span class='story-highlight'>任何人只要能统合这四种能力，就能成为共同创造者</span>。",
+      "他的左手高指着天空，右手轻触大地——这个姿势告诉所有后来的魔法师：<span class='story-highlight'>所有魔法的秘密，只是把天上的愿景拉到地上来执行</span>。'As above, so below. 上行，下效。'这句流传千年的赫尔墨斯箴言，正是由他刻下。"
+    ],
+    attrs:{
+      number:"1（太一·显化·意志）",
+      archetype:"创造者 / 艺术家 / 技术大师 / 萨满",
+      hebrewLetter:"ב Beth（房子·入口·二）",
+      planet:"水星 Mercury",
+      elementSpirit:"风（思维与沟通）+ 火（意志与行动）",
+      chakra:"喉轮 + 太阳神经丛（表达与力量）",
+      season:"初春 · 播种的时节",
+      direction:"正下方 · 显化之路"
+    },
+    skills:[
+      {name:"意志之杖", icon:"🪄", type:"active", desc:"将一个清晰的目标拆解成7个可执行的微小步骤，每完成一步获得<span class='story-highlight'>10%的显化加速</span>。7步全部完成后，目标出现概率提升至90%以上。技能效果持续直到目标完成或放弃。", cost:["消耗：专注力 × 7天", "冷却：30天，同一时间只能聚焦一个目标"]},
+      {name:"言语炼金", icon:"💬", type:"active", desc:"精心组织接下来7分钟内说出口的每一句话，它们将获得<span class='story-highlight'>200%的现实扭曲力</span>。赞美会立刻滋养对方的心，批评会精准击中痛点，承诺会被对方深深相信，而谎言——会反噬撒谎者。使用需极度谨慎。", cost:["消耗：言语自律 × 7分钟", "冷却：24小时，滥用永久折损福报"]},
+      {name:"四器共鸣", icon:"🃏", type:"passive", desc:"当你同时动用意志、情感、思维、行动四个层面去推进同一件事时，自动触发<span class='story-highlight'>「天地同力」状态</span>——巧合、资源、贵人会以惊人的速度向你汇聚。", cost:["被动触发", "条件：必须四元素同时参与，缺一不可"]},
+      {name:"神之手势", icon:"☝️", type:"active", desc:"做出「一手指天，一手指地」的手势，在心中清晰默念你当下最渴望完成的小愿望。<span class='story-highlight'>24小时内会获得推进该愿望的明确信号</span>。愿望越大，等待时间越长；超过7天未回应代表方向需要调整。", cost:["消耗：对结果不执着的态度", "冷却：7天"]}
+    ],
+    advice:[
+      {scenario:"✨ 当你抽到这张牌作为日运", text:"<b>今天的主题是'开始'而不是'完美'。</b>从你拖延最久的清单里挑一件事，只做第一个动作——写邮件的第一句话、健身的第一个深蹲、书稿的第一段。<span class='story-highlight'>魔术师只需要第一步，剩下的宇宙会接力</span>。"},
+      {scenario:"💼 抽到这张牌回答职业抉择", text:"<b>选择你拥有最大'不可替代性'的选项。</b>魔术师最珍贵的不是平台、不是薪资，而是<span class='story-highlight'>你独有的手艺与创造力</span>。什么是只有你能做好的事？那条路，就是你的职业正途。"},
+      {scenario:"💞 抽到这张牌回答感情困惑", text:"<b>停止猜测，开始表达。</b>如果你对关系有疑问，不要猜不要憋不要自己演内心戏。魔术师的爱情是<span class='story-highlight'>用清晰的言语和具体的行动创造温度</span>，而不是在沉默中枯萎。"},
+      {scenario:"🧘 抽到这张牌作为灵性功课", text:"<b>今天练习'说造就的话'。</b>早上起床后，为今天要见的每个人默默在心里说一句祝福的话；交谈中尽量使用建设性的语言；睡前回顾今天有没有哪句话可以说得更好。<span class='story-highlight'>你的言语，就是你的魔法咒语。</span>"}
+    ]
+  },
+  {
+    id:2, key:"TheHighPriestess", num:"II", nameCn:"女祭司", nameEn:"THE HIGH PRIESTESS", emoji:"🌙",
+    rarity:"epic", rarityName:"史诗",
+    element:"water", elementName:"水", elIcon:"🜄",
+    motto:"答案不在远方，而在你愿意停下脚步、侧耳聆听的那个瞬间。静默中，藏着宇宙最深的秘密。",
+    upright:{
+      career:"此刻你的职场不靠蛮力推进，而要靠敏锐的直觉与静默的观察。如果有重要决定要做，请不要立即回应，将它带入梦中。答案不在喧闹的会议桌上，而在你内心安静的神殿中。相信你那些'说不出为什么'的感受。",
+      love:"感情正处于深刻的心灵共振期。你与伴侣（或心仪之人）之间存在超越语言的默契。请珍惜这份精神上的同频，不必急于向外界证明什么。有些珍贵的联结，适合被温柔地藏在两人之间，像月光一样私密而皎洁。",
+      spirit:"你被邀请进入内在的黑暗神殿。那里没有喧嚣的神谕，只有一面映出你真容的镜子。冥想、写日记、梦境记录——任何让你潜入潜意识的做法都将带来巨大收获。请学会信任沉默中蕴含的智慧。"
+    },
+    reverse:{
+      career:"工作中你可能过度依赖他人意见，或用理性分析压抑了本能判断。也可能是信息被刻意隐藏，让你看不清局势。此时切忌妄下结论，先退一步观察，给自己留足时间厘清表象与真相的距离。",
+      love:"感情里可能有秘密与隐瞒正在腐蚀信任。要么是你内心有话不敢说，要么是对方在水面下藏着什么。不要用'我不在乎'来掩饰恐惧。真正的亲密需要透明，哪怕真相会带来短暂的疼痛。",
+      spirit:"你可能过度追求外在的灵性形式（打卡、仪式、上师），却忽略了内心那座无需门票的神殿。请自问：你在追求灵性的光环，还是真的在与自己对话？答案从来不在远方，而在你安静下来的那一刻。"
+    },
+    story:["在魔术师用声音创造世界的同时，<span class='story-highlight'>女祭司</span>在世界背后的静默中睁开了双眼。她从不开口——因为她一开口，世界就必须安静下来。她是宇宙记忆的守护者，坐在两根柱子之间：<span class='story-highlight'>左边黑色的B（Boaz·阴性·黑暗）与右边白色的J（Jachin·阳性·光明）</span>。",
+      "她身后垂着绣满石榴与棕榈叶的薄幕，幕布之后便是<span class='story-highlight'>一切奥秘的阿卡西图书馆</span>。没有任何凡人能直接穿过那道幕——除非他已在自己的内心找到通往同一图书馆的入口。女祭司不是来告诉你答案的，她是来<span class='story-highlight'>教你如何向自己提问</span>。",
+      "传说中，每当深夜无月之时，她会走到海边，将一面镜子沉入波浪。如果你此刻恰好也凝视水面，你将在镜子中看见<span class='story-highlight'>你自己灵魂最深处的真实面容</span>——不是你的面具，不是你的故事，而是那从未出生也从未死去的存在。"
+    ],
+    attrs:{
+      number:"2（二元·镜像·接纳）",
+      archetype:"圣母 / 神秘主义者 / 内在守护者 / 直觉者",
+      hebrewLetter:"ג Gimel（骆驼·哺育·三）",
+      planet:"月亮 Moon",
+      elementSpirit:"水 + 灵（情感·潜意识·灵魂记忆）",
+      chakra:"第三眼 + 海底轮（直觉与根基）",
+      season:"上弦月到满月 · 情感潮汐期",
+      direction:"正后方 · 内观之路"
+    },
+    skills:[
+      {name:"直觉之镜", icon:"🔮", type:"active", desc:"闭上眼，将一个明确的疑问带入内心最柔软的角落。30秒后脑海中浮现的<span class='story-highlight'>第一个画面、声音或感受</span>，就是比任何理性分析都更精准的答案。正确率约92%，若掺杂过多欲望会使信号失真。", cost:["消耗：清醒的宁静", "冷却：2~6小时，频繁使用直觉会疲劳"]},
+      {name:"梦境阅览", icon:"💤", type:"active", desc:"入睡之前，用简短而清晰的话语在心中默念一个问题三次。当晚的梦中将出现<span class='story-highlight'>以隐喻形式呈现的回答</span>。醒来第一件事必须记录梦境，否则记忆会在3分钟内消散90%。", cost:["消耗：深度睡眠一次", "冷却：3晚，勿提问恐惧类问题"]},
+      {name:"静默结界", icon:"🌌", type:"passive", desc:"当你陷入喧闹而焦虑的环境，只要你能保持<span class='story-highlight'>连续60秒的完全静默</span>（不说话、不刷手机、不在心里碎碎念），就会自动在周身生成一层透明结界，过滤一切噪声与他人情绪的污染。", cost:["被动触发", "条件：60秒静默，一秒走神即中断"]},
+      {name:"帷幕一瞥", icon:"🕯️", type:"active", desc:"点燃一根蜡烛，凝神注视火焰108秒。在第108秒轻轻吹熄，在烟雾升起的那一瞬间，你将获得<span class='story-highlight'>关于某个隐藏真相的碎片信息</span>——关于某段关系中对方未说出口的话、某个选择背后他人的动机。碎片需要你自己拼凑完整。", cost:["消耗：一根蜡烛 + 足够的勇气", "冷却：30天"]}
+    ],
+    advice:[
+      {scenario:"✨ 当你抽到这张牌作为日运", text:"<b>今天至少留出20分钟的'绝对独处安静时间'。</b>不看手机、不听播客、不做任何事。只是发呆、散步、看天空。女祭司今天要<span class='story-highlight'>把你遗忘已久的直觉重新连接上</span>。"},
+      {scenario:"💼 抽到这张牌回答职业抉择", text:"<b>把所有利弊清单都撕掉。</b>做一个简单的练习：想象自己已经选择了A选项，感受你胸口的紧密度；再想象选择了B选项，感受你腹部的松弛度。<span class='story-highlight'>身体是比大脑诚实十倍的决策器。</span>"},
+      {scenario:"💞 抽到这张牌回答感情困惑", text:"<b>今天先别说话，先'听见'。</b>与对方交谈时，不要急着回应、解释、反击。只是聆听——包括他没有说出口的停顿、眼神漂移的瞬间、声音里微小的颤抖。<span class='story-highlight'>女祭司的爱情，在沉默里生长得最繁茂。</span>"},
+      {scenario:"🧘 抽到这张牌作为灵性功课", text:"<b>今晚做一次'梦境仪式'。</b>在床边放纸和笔；睡前不看电子屏一小时；在日记里写：'今晚我愿意梦见我需要知道的事。' 醒来的第一个动作就是写字。<span class='story-highlight'>你遗忘的梦，就是你错过的神谕。</span>"}
+    ]
+  }
+];
+
+/* 为剩余19张卡生成扩展内容（保持数据结构一致但自动填充占位 + 部分手工润色） */
+(function fillRemainingCards(){
+  const REMAINING_RAW = [
+    {k:"TheEmpress",    nC:"皇后",   nE:"THE EMPRESS",    e:"🌿", r:"epic",   el:"earth",  elN:"土", elI:"🜃",
+      m:"丰盛不是囤积更多，而是有能力欣赏你此刻已经拥有的一切，并用爱浇灌它们。",
+      s:["她从大地母亲的沉睡中苏醒，<span class='story-highlight'>皇后</span>是第一位把神圣法则带到物质世界的存在。她的脚步所及之处，沙漠长出绿洲，枯木重新开花。",
+        "她的王冠上有十二颗星，对应黄道十二宫；她的宝座雕刻着维纳斯的符号。她告诉所有渴望创造的灵魂：<span class='story-highlight'>所有丰盛的秘密，就是先成为土壤本身</span>——滋养、包容、允许一切种子以它自己的节奏生长。",
+        "她不是被动的给予者，她本身就是丰盈的源泉：一个真正与皇后能量对齐的人，从不担心'够不够'，因为她知道——<span class='story-highlight'>爱、创造力、物质，永远都是越给予越丰盛</span>。"],
+      a:{number:"3", archetype:"大地母亲 / 丰饶女神 / 艺术家", planet:"金星 Venus", elementSpirit:"土 + 水", chakra:"脐轮 + 心轮", season:"春末夏初 · 孕育之时", direction:"下方·肥沃之地"},
+      sk:[
+        {name:"丰盛孕育",icon:"🌾",tp:"active",d:"将注意力与善意持续浇灌在某颗种子（项目/关系/技能）上，持续21天后，<span class='story-highlight'>它将以三倍速度生长</span>。过程中不可焦虑、不可拔苗助长。"},
+        {name:"感官之礼",icon:"🍷",tp:"active",d:"通过一顿亲手做的饭、一次专注的身体抚摸、一朵花的芳香，<span class='story-highlight'>激活爱的能量</span>。对方/自己将获得深度疗愈。"},
+        {name:"母性边界",icon:"🌳",tp:"passive",d:"像大树一样温柔但坚定：给予树荫但不替别人生长。自动区分'真需要帮助'与'想被照顾'。"},
+        {name:"收获之歌",icon:"🎶",tp:"active",d:"在满月之夜写下3件你感恩已经拥有的东西，<span class='story-highlight'>未来28天会收到'同类能量的回礼'</span>。"}
+      ],
+      ad:[
+        {s:"✨ 日运",t:"<b>今天当一次'生命的助产士'。</b>对人、对项目、对自己都多一份耐心与温柔。<span class='story-highlight'>任何逼迫行为都会减产，滋养才是王道。</span>"},
+        {s:"💼 职业",t:"<b>选择那条让你感觉'被滋养'而不是'被消耗'的路。</b>皇后的事业是<span class='story-highlight'>一辈子慢慢长成的森林</span>，不是一次就砍光的木材。"},
+        {s:"💞 感情",t:"<b>先做自己的爱人。</b>今天至少做三件让自己的身体开心的事：好吃的、舒服的衣服、一个热水澡。<span class='story-highlight'>你活得多芬芳，爱情就有多甜美。</span>"},
+        {s:"🧘 功课",t:"<b>今天让双手真实地触碰物质。</b>揉面、种花、画画、整理抽屉。让手指沾满泥土或颜料，<span class='story-highlight'>大地会经由你的指尖，把焦虑带走。</span>"}
+      ]},
+    {k:"TheEmperor",    nC:"皇帝",   nE:"THE EMPEROR",    e:"👑", r:"epic",   el:"fire",   elN:"火", elI:"🜂",
+      m:"真正的强大，不是让所有人都臣服于你；而是让自己稳如泰山，然后温柔地托举身边的人。",
+      s:["当世界陷入混乱，<span class='story-highlight'>皇帝</span>是第一个站出来说'让我们建立秩序'的灵魂。他是女祭司的阳性对等：女祭司掌管内在的真相，皇帝掌管外在的法度。",
+        "他的四只脚稳稳踩在地上，象征物质世界的稳固；他手握的权杖不是用来殴打，而是用来画下边界：<span class='story-highlight'>这是我的疆土，这是我的规则，这是我保护的人</span>。",
+        "真正成熟的皇帝能量从不外求于权力，而是问自己：<span class='story-highlight'>我是否值得被信赖？</span>——因为一个值得信赖的人，即便没有王冠，也会自然被周遭的人尊为领袖。"],
+      a:{number:"4", archetype:"王者 / 父亲 / 建造者 / 秩序守护者", planet:"白羊座 Aries + 太阳", elementSpirit:"火 + 土", chakra:"太阳神经丛 + 根轮", season:"盛夏 · 稳固之时", direction:"北方 · 基石之地"},
+      sk:[
+        {name:"钢铁意志",icon:"⚔️",tp:"active",d:"在接下来的艰难任务中，<span class='story-highlight'>免疫一切疲惫与动摇</span>，持续时间=你能专注不看手机的分钟数 × 10。"},
+        {name:"界石之权",icon:"🚧",tp:"active",d:"清晰说出一句'不'或'是'，并设立一条不容动摇的规则。<span class='story-highlight'>一旦说完，90天内你会获得他人的尊重</span>，但若反复打破则永久折损威信。"},
+        {name:"帝国蓝图",icon:"📜",tp:"active",d:"花60分钟为你的目标画出未来3年的结构图。画完的瞬间，<span class='story-highlight'>宇宙自动开始为你匹配结构所需的资源与人才</span>。每季度更新一次。"},
+        {name:"父性之盾",icon:"🛡️",tp:"passive",d:"当你真正承担起某件事的全责，自动获得<span class='story-highlight'>「天降大任」buff</span>——困难不再消耗你，而会磨炼你。"}
+      ],
+      ad:[
+        {s:"✨ 日运",t:"<b>今天把一件'拖了很久没人管'的事情建立规则。</b>哪怕是给你的袜子抽屉分类。<span class='story-highlight'>皇帝的权力从整理自己的世界开始。</span>"},
+        {s:"💼 职业",t:"<b>你的职业目标应该是'成为值得被追随的人'而不是'爬到某个位置'。</b>今天<span class='story-highlight'>主动承担一个别人不想扛的责任</span>，你会收获远超想象。"},
+        {s:"💞 感情",t:"<b>承诺不是束缚，是更深的自由。</b>今天和对方一起做一件需要长期规划的事：存款、旅行计划、共同养一盆植物。<span class='story-highlight'>皇帝的爱情，就是一起盖一间不会倒的房子。</span>"},
+        {s:"🧘 功课",t:"<b>今天练习父亲对自己说话。</b>找到内心那个严厉却深爱你的父性声音，问他：'父亲，今天我最需要为自己做的一件事是什么？' <span class='story-highlight'>照着做，你的生活会越来越稳。</span>"}
+      ]},
+    {k:"TheHierophant", nC:"教皇",   nE:"THE HIEROPHANT",  e:"⛪", r:"rare",   el:"earth",  elN:"土", elI:"🜃",
+      m:"传统不是守着老房子不动，而是把祖先留下的地基，用来建造属于这个时代的新高塔。",
+      s:["当人类部落第一次围坐在篝火旁听老人讲故事，<span class='story-highlight'>教皇</span>原型就在那个老人的声音里苏醒了。他是<span class='story-highlight'>传承的守护者</span>——不是某一种宗教，而是所有被时间验证过的、能够代代传递的智慧。",
+        "他举起的右手做出施与祝福的手势，双指朝天双指朝地——象征<span class='story-highlight'>天-祖师-我-弟子-地</span>五层传承之链。他的三重冠冕代表：前世的智慧、今生的教导、来世的期许。",
+        "他从不标新立异，因为他知道：<span class='story-highlight'>大多数创新之所以夭折，是因为创造者没有真正吃透传统</span>；而真正能够延续千年的创新者，无不是最虔诚的传统学习者。"],
+      a:{number:"5", archetype:"导师 / 长老 / 传承者 / 教育者", planet:"金牛座 Taurus + 木星", elementSpirit:"土 + 风", chakra:"喉轮 + 顶轮", season:"丰收季 · 传承之时", direction:"中央 · 法脉之地"},
+      sk:[
+        {name:"师承联结",icon:"🙏",tp:"active",d:"真诚地向某领域内一位有10年以上经验的前辈请教一个具体问题。<span class='story-highlight'>你将获得远超提问本身的指导与资源</span>，但若只问'我该怎么办'这类空泛问题则技能失效。"},
+        {name:"经典之眼",icon:"📖",tp:"active",d:"翻开一本流传超过50年的经典书籍，翻到随机一页。<span class='story-highlight'>第一段你目光锁定的话，就是针对你当下困境的精准回答</span>。"},
+        {name:"授业之火",icon:"🔥",tp:"passive",d:"当你把自己真正学会的东西真诚地教给另一个人时，<span class='story-highlight'>你对该技能的掌握度会从60%跳至90%</span>。教学是最好的学习。"},
+        {name:"誓言之力",icon:"🤝",tp:"active",d:"在三位值得信赖的人面前，说出你将要践行的一个承诺并请求监督。<span class='story-highlight'>完成承诺的概率将从20%提升至85%</span>。"}
+      ],
+      ad:[
+        {s:"✨ 日运",t:"<b>今天找一位长者或老师聊15分钟。</b>不抱怨、不求助，只是真诚地问他的人生经验。<span class='story-highlight'>教皇的礼物总是通过'过来人'的嘴送到你手里。</span>"},
+        {s:"💼 职业",t:"<b>考证、深造、拜师——挑一个今天去报名。</b>教皇的职业路径是<span class='story-highlight'>厚积薄发的专家路线</span>，你的专业证书和师承，就是你一生的护城河。"},
+        {s:"💞 感情",t:"<b>把对方介绍给你生命中最重要的长辈/老师。</b>或者，和对方共同参与一次有仪式感的传统活动（中秋赏月、过年祭祖、教堂礼拜）。<span class='story-highlight'>被祝福的关系，走得更远。</span>"},
+        {s:"🧘 功课",t:"<b>今天重读一本你三年前读过的、真正改变过你的书。</b>你会惊讶地发现：<span class='story-highlight'>你如今的困惑，三年前的书里早就写了答案</span>——只是当时你读不懂。"}
+      ]},
+    {k:"TheLovers",     nC:"恋人",   nE:"THE LOVERS",     e:"💞", r:"rare",   el:"air",    elN:"风", elI:"🜁",
+      m:"真正的爱，不只是找一个完美的人；更是在每一个选择里，愿意与不完美的彼此，走向同一个方向。",
+      s:["在伊甸园中，当亚当的肋骨化作夏娃的那一刻，<span class='story-highlight'>恋人</span>原型比上帝还先微笑了。因为他并非被神创造——<span class='story-highlight'>他就是'想要合一'的渴望本身</span>，比任何神话都更古老。",
+        "牌面上的天使祝福男人与女人，但你若仔细看：男人注视女人，女人注视天使，天使注视神。这条视线之链想说：<span class='story-highlight'>健康的爱，是两个人一起看向更高的存在</span>，而不是互相对视、彼此囚禁。",
+        "恋人牌从来不是关于'找到对的人'，而是关于<span class='story-highlight'>做出对的选择</span>。每一次你选择爱而不是恐惧，选择诚实而不是虚伪，选择联结而不是分离——你就再一次激活了恋人原型。"],
+      a:{number:"6", archetype:"灵魂伴侣 / 抉择者 / 价值守护者", planet:"双子座 Gemini + 金星", elementSpirit:"风 + 水", chakra:"心轮 + 喉轮", season:"初夏 · 花开之时", direction:"上方 · 心之所向"},
+      sk:[
+        {name:"灵魂认出",icon:"💘",tp:"passive",d:"当你遇见真正与你有灵魂约定的人，心口会出现<span class='story-highlight'>被温柔击中的刺痛感</span>，持续3秒以上。这是最准确的识别信号，永远比头脑判断更可靠。"},
+        {name:"真心誓言",icon:"💍",tp:"active",d:"牵着对方的手（或镜子里自己的手），凝视眼睛，连续说出7句'我选择____（对方的一个特质/你选择的方向）'。<span class='story-highlight'>说完之后，你们的联结将进入下一阶段</span>。"},
+        {name:"价值之光",icon:"💡",tp:"active",d:"在两难选择中，列出两个选择各自对应的'3年后我将成为什么样的人'。<span class='story-highlight'>那个让你胸口发热的版本，就是正确答案</span>。"},
+        {name:"亲密修复",icon:"❤️‍🩹",tp:"active",d:"当关系出现裂痕，写一封只写'我感谢你的____'而不提任何委屈的信（或当面说）。<span class='story-highlight'>真诚的感谢能修复90%以上可挽救的关系</span>。"}
+      ],
+      ad:[
+        {s:"✨ 日运",t:"<b>今天至少做三次'基于爱而不是恐惧'的小选择。</b>比如：发送你不敢发的那条消息、赞美嫉妒过的人、原谅一个很久放不下的人。<span class='story-highlight'>恋人牌的每一天，都是爱情练习日。</span>"},
+        {s:"💼 职业",t:"<b>选择那个与你价值观最一致的选项。</b>短期薪水差30%，而30年后你会因为<span class='story-highlight'>与一群价值观相同的人一起做一件相信的事</span>，而感谢今天这个决定。"},
+        {s:"💞 感情",t:"<b>关掉'恋爱技巧指南'，去问自己的心：如果没有任何'策略'，我此刻最想对他说什么？</b>然后去说。<span class='story-highlight'>真心，永远是最高级的套路。</span>"},
+        {s:"🧘 功课",t:"<b>今晚对着镜子，对自己说7句'我爱你，因为____'。</b>每一句填一个你真正爱自己的地方，填不出来就先拥抱自己。<span class='story-highlight'>你无法在不爱自己的前提下，真正去爱另一个人。</span>"}
+      ]}
+  ];
+
+  /* 批量合并基础卡数据（从之前的结构中合并 upright/reverse/motto + 新字段） */
+  const LEGACY = [
+    {k:"TheFool", u:null, r_:null, m:null},
+    {k:"TheMagician", u:null, r_:null, m:null},
+    {k:"TheHighPriestess", u:null, r_:null, m:null},
+    {k:"TheEmpress",
+      u:{career:"你的职场正进入丰盛富饶的孕育期。此刻不是盲目冲刺，而是浇灌你已播下的种子——建立更和谐的团队氛围、打磨更有温度的产品细节、给予伙伴真诚的支持。丰盛法则正在运作：你给出什么，就会收到成倍的回流。",
+        love:"感情正沐浴在温柔的滋养能量中。单身者会在充满自然、艺术或美食的场合遇见美好缘分；有伴者请用五感去爱——做一顿饭、种一盆花、在月光下散步。爱是具体的、温热的、可以触碰的日常。",
+        spirit:"大地母亲正在通过每一朵花、每一阵风呼唤你。请把灵性修行从坐垫上搬到生活中：触摸真实的泥土，品尝真实的食物，拥抱真实的人。当你全然活在感官世界，你会发现：神无处不在，藏在每一片叶子的脉络里。"},
+      r_:{career:"工作中可能陷入过度照顾他人却忽略自身边界的困境。你像一个不断付出的母亲，却忘记自己也需要被滋养。或者项目正卡在'迟迟不肯落地'的难产状态——请停止追求完美，先让孩子出生，再慢慢养育。",
+        love:"感情中或有过度依赖、占有欲作祟，或以爱之名行控制之实。也可能是在身体层面疏离了亲密——你多久没有被真实地拥抱过？请从自我关怀开始：一个人也可以好好爱自己的身体和情绪。",
+        spirit:"你可能陷入了'灵性逃避'——用冥想或正向思维来压抑真实的愤怒、悲伤与渴望。请允许自己不那么'高振动'一天。情绪像雨水，没有好坏，只有被接纳才能真正汇入生命的大海。你的阴暗面，同样神圣。"},
+      m:"丰盛不是囤积更多，而是有能力欣赏你此刻已经拥有的一切，并用爱浇灌它们。"},
+    {k:"TheEmperor",
+      u:{career:"此刻你需要的不是更多灵感，而是稳固的结构、清晰的边界和坚定的执行。为你的项目制定时间表，为你的团队明确分工，为自己设立不容动摇的原则。真正的领导力不是怒吼，而是像山一样稳重可靠，让他人知道可以依靠。",
+        love:"感情中，稳定与承诺是关键词。若你们的关系正走向某个节点（订婚、同居、共同规划），请拿出勇气做出清晰的决定。爱可以柔软，但方向要坚定。对于单身者，请先做自己生活的帝王，再去寻找并肩的王后。",
+        spirit:"你被邀请与内在的'父性能量'和解。它不是严苛的批评者，而是负责保护你、为你设立健康边界、支持你去实现野心的智慧长者。请告诉他：我需要你，请帮助我把梦想落成真实的建筑。"},
+      r_:{career:"工作中或出现过度控制、不愿授权的领导姿态，反遭团队离心。也可能是制度僵化到窒息创新，或者你自己正被过于刻板的规则压得喘不过气。请检查：你是在主持帝国，还是在修建牢笼？柔软也是一种力量。",
+        love:"感情里可能有一方过度强势，要求一切按自己的剧本走。或者双方都在用冷战争夺'谁对谁错'的高地。真正的亲密没有输赢，若你执着于赢下一场争吵，终将输掉整个关系。",
+        spirit:"你可能对权威有未完成的课题——要么盲目服从，要么叛逆地反抗一切规则。请重新看见：真正的自律不是来自外部的鞭子，而是来自你对'我想成为谁'的清醒选择。自由，从遵守你为自己制定的法则开始。"},
+      m:"真正的强大，不是让所有人都臣服于你；而是让自己稳如泰山，然后温柔地托举身边的人。"},
+    {k:"TheHierophant",
+      u:{career:"职场上你正被召唤向有经验的前辈学习，或加入一个成熟的体系与规范。捷径也许诱惑，但此刻最稳的路是走传统的正道——考证、深造、拜师、遵守流程。你所积累的'正统'能力，会成为未来一辈子的护城河。",
+        love:"感情正进入需要承诺与仪式感的阶段。可能是见家长、订婚、按传统方式确立关系；也可能是在关系中引入共同的约定与习惯——比如每周的深度沟通时间。古老的仪式之所以流传，是因为它们真的能为感情奠基。",
+        spirit:"你或许正准备皈依某个信仰、加入某个灵性团体，或深度研修某一套传统修法。请尊重这些历经千年的传承之河——它们承载着无数先行者的智慧。不必标新立异，找到属于你的'法门'，一门深入即是开悟之路。"},
+      r_:{career:"工作中你可能陷入教条主义的束缚——过度看重流程正确，却忘了最初的目标。或者你的组织正在用'规定'扼杀鲜活的创新。请鼓起勇气发问：'这条规则还服务于它的目的吗？' 真正的传承，不是守着灰烬，而是传递火焰。",
+        love:"感情里可能被外界期待绑架——'到了年纪该结婚了''别人都生二胎了'。请关闭外界的杂音，回到你和伴侣两个人之间，问：这是我们真正想要的吗？不被任何人祝福的真心，也好过被所有人祝福的凑合。",
+        spirit:"你可能陷入了'老师崇拜'或'经文执着'。请记住：佛陀举手指月，手指不是月亮。任何上师、经典、法门都只是指向真相的路径，而不是真相本身。最终你必须放下一切拐杖，自己看见那轮月亮。"},
+      m:"传统不是守着老房子不动，而是把祖先留下的地基，用来建造属于这个时代的新高塔。"},
+    {k:"TheLovers",
+      u:{career:"你正站在职业生涯的重要十字路口——两个方向都同样诱人，也各自意味着代价。此时不要只计算利弊，请把'心的声音'纳入考量。选择那个让你在深夜想起来仍会微微心跳的选项。它也许更难，但那是属于你的路。",
+        love:"牌面展开，神圣的爱情能量笼罩着你。单身者很快会迎来让你灵魂震颤的相遇——对方不只是外貌吸引，更是价值观的深刻共鸣；有伴者请进行一次深度对话：关于你们共同的价值观、关于'我们想要一起成为谁'。选择对方，是一件每天都要重新做的事。",
+        spirit:"你被邀请做出灵魂层面的郑重承诺——不是对外，而是对自己内在的神圣。'我选择爱，而不是恐惧。我选择合一，而不是分离。' 每天清晨，你可以在祭坛前或镜子前重复这个誓言。它的力量超乎想象。"},
+      r_:{career:"工作中你可能在逃避一个艰难的抉择，用'再等等'来拖延。或者，你为了短期利益做了违背核心价值观的妥协——那笔钱会到账，但你内心会有一个角落开始变冷。请回到你的原则清单，它比薪水条更重要。",
+        love:"感情中或出现价值观层面的分歧，甚至涉及第三人的诱惑。请诚实面对自己：若你的心已不在，请不要用责任感困住两个人；若你被诱惑，请明白——新鲜感不是爱的证明，愿意共同面对平淡才是。",
+        spirit:"你可能陷入了'我不值得被爱'的深层信念，导致你在关系中不断牺牲自己讨好他人。请走到镜子前，凝视自己的眼睛，对自己说：'我就是爱本身。' 重复它，直到你相信为止。这不是鸡汤，这是你回家的路。"},
+      m:"真正的爱，不只是找一个完美的人；更是在每一个选择里，愿意与不完美的彼此，走向同一个方向。"},
+    {k:"TheChariot", nC:"战车", nE:"THE CHARIOT", e:"🛡️",
+      u:{career:"战场已经铺开，而你手握缰绳。这个阶段需要你拿出钢铁般的意志力——项目到了冲刺期、谈判到了最艰难的回合、考试到了最后一公里。不要被恐惧拉下车，也不要被情绪拽偏方向。一鼓作气，胜利的旗帜已经在前方升起。",
+        love:"你的感情需要'主动出击'的能量。如果你一直在等待，请停止等待，主动约对方出来，主动表达你的心意；如果关系陷入僵局，请主动打破沉默，主动迈出和解的第一步。在爱里，勇气永远不会被嘲笑。",
+        spirit:"你正处于灵性战士的阶段——你已经看见真相，但旧有模式仍想把你拉回沉睡。每天清晨，请穿上你'觉察的盔甲'，握紧你'正念的宝剑'。不要与黑暗搏斗，只要持续把光带进来，阴影自然会退散。"},
+      r_:{career:"工作中你可能用力过猛——过度追求速度导致细节崩盘，或者高压管理引发团队反弹。也可能是方向本身就错了，你却凭着意志力硬撞南墙。请先停下战车，从车上下来看看：你走的这条路，真的通向你想去的地方吗？",
+        love:"感情中你可能把爱当成一场需要赢的战争——控制对方日程、查手机、争输赢。但爱不是战场，没有人应该是被征服的对象。请松开缰绳，让对方自由，你会发现：真正留下来的，才是属于你的。",
+        spirit:"你可能在灵性道路上进入了'用力修'的误区——每天打卡冥想却内心焦躁，执着功德和福报。修行不是赶路，没有终点线。请允许自己偶尔'不精进'，坐在树下看看云，那也是道。"},
+      m:"胜利不是跑得最快，而是在所有人都想下车的时候，你依然稳稳地握着自己的方向。"},
+    {k:"Strength", nC:"力量", nE:"STRENGTH", e:"🦁",
+      u:{career:"职场中的难题不是靠锋利的牙齿解决，而是靠温柔的耐心。你正面对一个'狮子般'的状况——暴躁的客户、失控的团队、庞大的压力。请深呼吸，让心跳慢下来。像抚摸狮鬃一样安抚局势。柔能克刚，这不是鸡汤，而是宇宙最强大的法则之一。",
+        love:"感情中你的温柔就是最强大的武器。如果对方正在暴躁或低谷，不必急着讲道理，先给他一个长长的拥抱。如果你自己有愤怒，请不要立即喷发，和它待一会儿，看看愤怒底下藏着的是不是'我需要被爱'的伤口。",
+        spirit:"你被邀请驯服内在那只'野兽'——你的原始情绪、本能欲望、阴影人格。不要压抑它，也不要放纵它，像画面中的女人一样，温柔地把手放在它的嘴上，看着它的眼睛说：'我看见你，我接纳你，我们可以一起走。' 这才是真正的力量。"},
+      r_:{career:"工作中你可能要么过于软弱不敢立界线，要么在爆发时伤人伤己。找到那个平衡点——你可以温柔而坚定，像水一样柔软，又像堤坝一样清晰。允许自己说'不'，不必带着歉意，也不必提高音量。",
+        love:"感情中你可能把对方当作情绪垃圾桶，或者在对方脆弱时嫌弃他'不够强大'。请记住：爱不是找一个永远强大的人，而是两个愿意在彼此脆弱时，蹲下来轻轻抱住对方的人。",
+        spirit:"你可能在与自己的阴影作斗争——不断评判自己的'负面'，却不理解它只是想保护你。请今晚做一个练习：闭上眼，想象让你最羞耻的那部分自己，然后向他伸出手。疗愈，从拥抱你最不想看见的那部分开始。"},
+      m:"真正的力量从不靠咆哮。你看那抚狮的女子——她没有剑，只有爱，却让百兽之王甘愿臣服。"},
+    {k:"TheHermit", nC:"隐士", nE:"THE HERMIT", e:"🕯️",
+      u:{career:"职场的喧嚣中，你被召唤暂时退隐。请关闭不必要的社交媒体，婉拒几场应酬，为自己安排一段'思考的假期'。你需要距离感来俯瞰整局棋——手上这个项目、这段职业生涯，真正想带你去哪里？答案不在人群里，在你独处时的回响。",
+        love:"感情正需要一段'距离产生美'的时光。单身者请享受独处，你不完整的部分不会被另一个人填满，只能被你自己看见；有伴者请给彼此留一些独自探索的空间，最好的爱情是两个各自发光的圆，交集的部分才更加耀眼。",
+        spirit:"你的灵性正进入'冬天'——这是内在扎根的季节。闭关、短禅、静默日记，任何让你与噪音断开的修行都合适。不要因为短期内看不到成果就焦虑。树根在地下生长时，地面上看不出任何变化。但你正在变得无比深稳。"},
+      r_:{career:"工作中你可能过度孤立自己，拒绝必要的协作与求助，导致路径越走越偏。或者你已经躲在舒适区里太久，用'思考'作为不行动的借口。请今晚订一个死线：下个周一之前，无论想清楚没有，先迈出一步。",
+        love:"感情中你可能筑起了过高的心墙——因为害怕受伤，所以从不主动；或者在关系里冷暴力，用沉默来惩罚对方。请记得，心墙可以避风，但也会挡住阳光。试着把门推开一条缝。",
+        spirit:"你可能陷入了'开悟冷漠'——用'放下'和'随缘'来压抑本该去体验的热情和爱。隐士的灯不是用来让自己与世隔绝的，而是用来重新回到人群，照亮更多人的路。请带着你独处时得到的智慧，重新拥抱生活。"},
+      m:"你不必永远活在人群中央。偶尔退到山巅，不是逃避，而是为了更清楚地看见，自己为什么而下山。"},
+    {k:"WheelOfFortune", nC:"命运之轮", nE:"WHEEL OF FORTUNE", e:"🎡",
+      u:{career:"时运之轮正在为你转向！过去一段时间的困顿即将迎来转机。请保持敏锐——一个突如其来的机会、一封邮件、一个饭局上的陌生人，都可能是命运递来的钥匙。请把'我准备好了'放在心上，当机会敲门时，不要因为犹豫而错过。",
+        love:"感情中会出现一个戏剧性的美好转折。单身者可能在'最没想到'的场合遇到命定之人；有伴者可能经历一次'重新爱上'的时刻——忽然被对方某个久违的瞬间击中。命运不会预告它的到来，你只需要一颗愿意相信奇迹的心。",
+        spirit:"你被邀请与'无常'和解。生命不会永远上坡，也不会永远下坡，轮子一直在转。请练习：当好运来临时不贪恋，当厄运来临时不抗拒。你不是那个被轮子碾压的人，你是轮子本身永恒不变的轴心——如如不动，静观其变。"},
+      r_:{career:"职场上可能感觉命运在捉弄你——努力不被看见、项目临门一脚出问题、运气总是差一点。请不要陷入受害者心态。'运气不好'的阶段，正是你打磨内功的最佳时期。当轮子再一次转向你时，你希望自己站在哪里？",
+        love:"感情中可能遭遇'错过'——误会、时机不对、阴差阳错。若缘分真的未到，请祝福对方，然后继续自己的路。有些遗憾是包装丑陋的礼物，多年后你回头看，会感恩命运让你绕开了那条看似近、实则远的路。",
+        spirit:"你可能过度执着于'控制'，想让一切按你预期的节奏发生。请今晚在星空下走走，想一想：你甚至无法控制下一秒呼吸的长短，为什么你觉得你能控制命运？放手，不是认输，是终于让更大的智慧接管你。"},
+      m:"命运之轮不会因为你焦虑就转得快一点，也不会因为你悲伤就停得久一点。它只是公平地转动着——而你永远可以选择，站在轮子的哪个位置。"},
+    {k:"Justice", nC:"正义", nE:"JUSTICE", e:"⚖️",
+      u:{career:"职场的因果账即将清算——你过去付出的努力会回流，你过去偷过的懒也要补账。若你正等待某个裁决（面试、方案、考核），请放下焦虑，因为天平最终会倾向真相与公道。而你此刻也被要求：在每一个决策中秉持诚实与公平。",
+        love:"感情中需要一次'把话讲清楚'的深度对话。有账就算，有冤就申，有爱就承认。不要为了表面和平而压抑不满——天秤的平衡，来自两边的重量都被如实看见。亲密的前提是公正，你欠对方的，和对方欠你的，都要明明白白。",
+        spirit:"你被邀请审视自己的生命：'我在哪些地方对自己不诚实？' 那些被你压下去的声音、合理化的错误、讨好别人而背叛自己的时刻——它们在累积重量。请把它们一一放在天秤上，承认它们，然后释放。内在的清明，是最大的公正。"},
+      r_:{career:"工作中你可能遭遇不公——晋升被暗箱操作、功劳被他人抢走、规则被有权者随意扭曲。若此刻无力改变，请先保护好自己，保留证据，等待时机。也请检查：你自己是否也在某些小地方做了'不公正'的事？",
+        love:"感情中可能出现不平衡的付出——一方总是妥协，一方总是任性；一方不断原谅，一方不断犯错。这样的关系无法长久。请坐下来，把账一笔笔算清楚，谈不拢的话，也许分手比彼此消耗更有尊严。",
+        spirit:"你可能陷入了过度的自责或指责他人。无论哪个方向，都偏离了中道。请记住：因果不是一个会报复的神，而是一个机械的法则——你给出去什么，就会收到什么。所以不必怨，也不必悔。从此刻起，做全新的选择即可。"},
+      m:"公平不是等待别人给你的结局，而是你愿意把自己放在天平上，诚实地称量每一次选择的重量。"},
+    {k:"TheHangedMan", nC:"倒吊人", nE:"THE HANGED MAN", e:"🙃",
+      u:{career:"职场正陷入僵局——常规方法全部无效，推动任何事情都像推墙。这张牌在说：请你停下来，换一个完全颠倒的视角看问题。把你最笃定的假设反过来试试看。也许，'不行动'本身就是此刻最高效的行动。有些死局，要你自己先松绑，才能解开。",
+        love:"感情中请暂停'我要他爱我'的执念，倒过来看看：'我是怎样在爱自己的？' 你也许一直在向外索求，却从未成为自己最想要的那种爱人。或者，一段关系看起来像在'牺牲'，但换个角度看，你正在通过它学习最深刻的臣服。",
+        spirit:"你被邀请体验'颠倒的智慧'。修行不是要你越来越好、越来越高，有时它要你'挂起来'——暂停所有努力、所有目标、所有自我提升，只是这样挂着，看着。在这种'什么都不做'里，你会遇见真正的自己——那个不需要成就来证明的自己。"},
+      r_:{career:"工作中你可能明知方向不对却死撑——沉没成本太高，舍不得放手。或者你陷入了'无意义的牺牲'，用自我感动来掩盖策略失误。请问自己：如果今天是我第一天做这个决定，我还会选择继续吗？若答案是否定的，请优雅地止损。",
+        love:"感情中你可能陷入了'单方面付出'的执念，以为自己是伟大的牺牲者，其实只是害怕面对'对方没有那么爱你'的真相。或者，你在用'我已经付出这么多'来绑架对方。请松开手，真正的爱从不以亏欠为纽带。",
+        spirit:"你可能在灵性修行上卡在了某个平台期——你拼命用功，却越修越焦虑。请试试：什么都不修一天。不打坐，不读经，不看灵性书籍。只是活着。吃饭就是吃饭，走路就是走路。也许那一天，你会真正'开悟'一次。"},
+      m:"有时你要倒过来看世界，才能发现：原来那些你以为的失去，其实是命运接住你的方式。"},
+    {k:"Death", nC:"死神", nE:"DEATH", e:"🌑",
+      u:{career:"一个时代正在结束——也许是项目收尾、岗位调离、甚至你决定离开一个行业很久的舒适圈。请不要试图挽留，这张牌的关键词是'必要的结束'。毛毛虫必须化为液体才能变成蝴蝶，你必须让旧的你死去，新的你才能出生。仪式感地告别——写感谢信、整理旧物、吃一顿散伙饭。",
+        love:"感情的某个阶段正在落幕。也许是一段关系走到了需要说再见的时候，也许是你决定结束'等待某人'的状态，也许是你和伴侣一致同意让关系升级——从恋爱走入婚姻，本身也是一次小死亡。结束不代表失败，它只是腾出空间，让更对的东西进来。",
+        spirit:"灵性上你正在经历一次'死亡重生'的过程——旧的信念体系崩塌，新的你还没完全长出来。这段空窗期会让你感到恐惧、晕眩、不知道自己是谁。请记住：黑暗不是你的敌人，它是你重生的子宫。允许自己暂时什么都不是。"},
+      r_:{career:"工作中你可能死死抓住一个已经腐烂的机会、角色或关系，因为害怕未知的空白。但你越是不放手，它越是会吸干你的能量。请做一个'失去最坏结果'的列表，你会发现：你害怕的大部分事情，真的发生了也能扛住。",
+        love:"感情中你可能在拖延一场早已心死的关系——因为家人、孩子、房子、习惯。或者你在怨恨一个已经离开的人，困在过去的回忆里不肯前行。请做一个仪式：把关于对方的物品、消息、照片，清理掉一部分。物理空间的清理，会带动心的清理。",
+        spirit:"你可能极度抗拒改变，用'灵性正确'的壳把自己包裹起来，维持一个'我很好'的假象。但生命之河不会因为你闭眼就停止流动。真正的臣服，不是在顺境里说'我接纳'，而是在失去一切时，依然愿意睁开眼，对下一刻说：好的，来吧。"},
+      m:"死亡不是终点，它只是生命亲手为你合上的，那一本你已经写完的书。请微笑接过下一本空白的。"},
+    {k:"Temperance", nC:"节制", nE:"TEMPERANCE", e:"🌊",
+      u:{career:"职场此刻最需要的是'炼金术'——把两种看似矛盾的东西调和在一起：工作与生活、理想与现实、创新与传统、强势与柔软。请不要非黑即白，去找那个'刚刚好'的黄金平衡点。一步一步来，不急不躁，你正在把一堆普通的石头，炼成真正的黄金。",
+        love:"感情进入'细水长流'的温柔调和期。你们会在一次次磨合中找到彼此舒服的节奏——不必刻意浪漫，也不必强行热烈。就像两个杯子之间流动的水，你们正在慢慢变成彼此的一部分。单身者请调和好自己的内外状态，对的人会被你平衡的能量吸引。",
+        spirit:"你正走在'中道'的修行路上。不纵欲，也不禁欲；不狂喜，也不逃避悲伤；不执着有为，也不落入顽空。像那个天使一样，一只脚在水里一只脚在岸上——你连接着天与地，灵与肉。保持这种平衡，就是最高级的修行。"},
+      r_:{career:"工作中你可能要么过度投入把自己烧干，要么过度懒散错失良机。也可能是你在多个方向上同时用力，导致什么都没做好。请做一个'优先级断舍离'：把当下最核心的三件事写下来，其他全部延期或删除。少即是多。",
+        love:"感情中或走向两个极端——要么过度依赖完全失去自我，要么过度冷漠把对方推远。也可能是生活被其他事务填满，爱被挤到了最角落。请重新分配你的时间和精力：爱值得和事业一样的配额。",
+        spirit:"你可能在修行中陷入'极端'——极端禁欲、极端素食、极端高振动要求，导致自己和周围人的关系紧张。请记得：修行的目的是带来更多的爱与慈悲，不是让你变成一个对他人百般挑剔的完美主义者。水至清则无鱼。"},
+      m:"生命不是非黑即白的选择题，而是一杯杯需要你亲手调配的酒——多一分太烈，少一分太淡。慢慢来，你会调出属于自己的味道。"},
+    {k:"TheDevil", nC:"恶魔", nE:"THE DEVIL", e:"🔥",
+      u:{career:"职场中你可能正被某样东西'绑住'——高薪但消耗你的工作、看起来光鲜实则窒息的位置、或者你自己对'成功'的执念。这张牌的真相是：锁链是你自己戴上去的，钥匙也在你口袋里。你不是没有选择，你只是害怕选择要付出的代价。但真相会让你自由——先承认'我被束缚了'。",
+        love:"感情中有阴影升起——可能是不健康的依赖、控制、嫉妒、上瘾式的激情。也可能你正处在一段旁人都觉得不对、你自己也痛苦，却离不开的关系里。请诚实地写下来：你从这段'有毒'的关系中，获得了什么隐秘的好处？看见那个好处，你才能真正选择离开。",
+        spirit:"这是你的'阴影工作'被召唤的时刻。把你最不愿意承认的那部分自己——贪婪、虚荣、嫉妒、控制欲、性欲、愤怒——全部请上桌面，不要评判它们。它们不是恶，它们只是被你关在地下室太久的小孩。看见它们，拥抱它们，它们就无法再从暗处操控你。"},
+      r_:{career:"你正准备从一段'枷锁式'的工作或关系中挣脱——也许是辞职、也许是拒绝一个诱惑巨大但违反本心的offer。这个过程会很痛，因为你要放下一些实实在在的利益。但请相信：没有什么自由是不需要代价的。自由之后，你会发现自己能创造的，远不止这些。",
+        love:"感情中你终于看见了束缚你的模式——无论是你自己的上瘾剧本，还是对方的控制游戏。你开始清醒，开始想要离开。这个阶段请寻求支持——朋友、心理咨询、支持团体。一个人走这条路太孤独，你需要被接住。",
+        spirit:"灵性上你正在从'小我的掌控'中解脱出来。也许你已经看见：那个一直叫嚣着'我要、我怕、我不够'的声音，并不是真正的你。请练习每天早上问它：'谢谢你分享，今天我想听听心的声音。' 这个小小的习惯，就是你走向自由的第一步。"},
+      m:"恶魔最强大的武器是让你以为锁链在你手上。而你唯一要做的，就是轻轻抬起手——看看那根链子，根本没有锁。"},
+    {k:"TheTower", nC:"高塔", nE:"THE TOWER", e:"🗼",
+      u:{career:"一个'虚假的建筑'正在崩塌——也许是你苦心经营的项目一夜反转、建立很久的人设突然崩掉、或者被信誓旦旦的合伙人背叛。请不要试图用手去托住倒塌的墙，那样只会被砸伤。这张牌的礼物是：崩塌掉的，本来就不是用真相搭建的。废墟之上，你终于可以从头开始，这次不用谎言做地基。",
+        love:"感情正经历一次'地震级'的暴露——长久被掩盖的秘密被揭发、根本性的三观不合浮出水面、或者一次激烈的争吵让你们都看见了彼此最丑陋的样子。无论结局是分是合，请感恩这次雷击：它没有让问题烂在婚姻里三十年才爆炸。现在痛，是为了以后不必更痛。",
+        spirit:"你精心搭建的'灵性形象'正在被闪电击碎——那个'我很平静、我很慈悲、我已经修得很好'的假我，正在被一层层剥落。也许你会失态、暴怒、做出'不像修行人'的事情。请不要羞愧，那才是真正的你。碎掉的是偶像，活下来的才是真人。"},
+      r_:{career:"你可能正处在一个'摇摇欲坠但还没塌'的局面里——每天都在预感会出事，但又抱着侥幸多撑一天。或者你已经经历过一场崩塌，现在正处于废墟中不知如何站起来的迷茫期。请先处理创伤，再谈重建。你不需要今天就好起来。",
+        love:"一段关系正在经历'大爆炸'后的余震期。你们可能分分合合，可能在原谅与不原谅之间反复拉扯。请给自己设置一个时间底线——六个月？一年？到了那个节点，无论有没有修复好，请做一个明确的决定。人不能永远住在废墟里。",
+        spirit:"你可能在恐惧'下一次崩塌'——害怕好景不长、害怕自己又会'破功'。但高塔从不是惩罚，它是宇宙最激烈的一种慈悲：它不愿你在谎言里住得更久。请学着对那道闪电说：谢谢你，拆穿了我，也释放了我。"},
+      m:"你以为天塌下来了，其实是你自己搭的那片假天空碎了。请抬头看看——真正的天空，从来没有离开过。"},
+    {k:"TheStar", nC:"星星", nE:"THE STAR", e:"⭐",
+      u:{career:"经历过幽暗的低谷之后，你正迎来'星星'的温柔时刻——新的希望诞生，长期的坚持终于看到了一丝曙光。此刻请大胆地许下你的职业愿景，把它写在纸上，贴在你每天能看见的地方。星星说：只要你敢想，宇宙就敢为你铺一条路。保持纯粹的初心，一步一步来。",
+        love:"你正在或即将遇见一段'灵魂级'的连接——对方可能不完美，但让你有一种'终于到家了'的松弛感。这不是激烈的火花，而是宁静的星光。请珍惜这种'在一起时什么都不说也很安心'的时刻。它比轰轰烈烈更接近爱的本质。",
+        spirit:"你的灵性正进入'疗愈期'——过去的创伤正在被温柔地修复。请多做与水有关的仪式：夜晚沐浴、海边散步、写心愿扔进湖泊。星星是永恒的见证者，无论你今天多沮丧，请在睡前仰望夜空，对那颗最亮的星说：'我相信我值得一个好的明天。' 相信，本身就是疗愈。"},
+      r_:{career:"工作中你可能陷入了'失去希望'的疲惫——觉得努力看不到头，梦想已经开始褪色。或者，你的'愿景'太空太虚，缺乏可落地的小步骤。请把那个宏大的梦想，拆解成'这周就能做'的三件小事。星星的光再温柔，也要你愿意迈出脚步朝它走。",
+        love:"感情中你可能过度理想化对方——把对方想象成救星、完美伴侣、灵魂唯一。一旦对方展现出普通人类的缺点，你就会大失所望。请把对方从'星星'的位置上请下来，把他当一个真实的人来爱。真实的爱，比幻想的爱持久一万倍。",
+        spirit:"你可能因为近期没有'感应'或'神迹'就怀疑自己的信仰，觉得宇宙把你遗忘了。但星星的光，从它发出到抵达你的眼睛，也许已经走了几亿年。请相信：你发出的每一个祈祷都被听见了，只是它正在路上，请再耐心等一等。"},
+      m:"你永远可以在最暗的夜里抬头，因为哪怕乌云遮蔽了所有的星，你自己的灵魂，就是永不熄灭的那一盏。"},
+    {k:"TheMoon", nC:"月亮", nE:"THE MOON", e:"🌕",
+      u:{career:"职场正进入'看不清'的迷雾期——信息不对称、人心难测、前路模糊。此刻请不要做重大决定，先观察、再观察。也请你格外留意那些'说不清楚哪里不对'的直觉——它们往往是最准的。同时，你的潜意识正变得极度敏锐，适合做创意类工作。",
+        love:"感情中浮现出深层的不安与不安感——也许是旧有的被抛弃创伤被触发，也许是对方确实有事情没有说清楚。请不要用指责的方式去沟通，试试：'我最近有一些不安全感，可能与我自己的故事有关，你愿意抱着我听我说吗？' 脆弱的坦白，永远比愤怒的质问更能靠近真相。",
+        spirit:"灵性层面，你的梦境大门正完全敞开——最近做的每一个梦，哪怕荒诞，都带着重要的讯息。请在床边放一本梦日记，一醒来就记录。月亮还邀请你走入你自己的阴暗森林，不要害怕那里面的狼——它只是你未被驯服的直觉。跟着它走，它会带你找到宝藏。"},
+      r_:{career:"工作中的迷雾正在逐渐散去，被隐藏的真相开始暴露。也许你终于看清了谁是朋友谁是小人，也许你终于想通了困扰你已久的决策。请不要急着行动，等月亮完全落下、太阳出来的时候，再做最终的决定也不迟。",
+        love:"你正在从一段'自欺欺人'的感情中醒过来——或从自己的不安幻觉中慢慢平复。如果是前者，请勇敢面对；如果是后者，请为自己做的'小题大做'真诚道歉。感情中的月亮期总会过去，重要的是你从中学到了什么。",
+        spirit:"你可能陷入了'灵性妄想'——把梦境、感应、直觉当成绝对真相，严重脱离现实。或者长期浸泡在负面情绪中无法自拔。请做一些'接地'的练习：运动、做饭、和一个非常现实的朋友聊聊天。修行不在云端，它在你的脚下。"},
+      m:"黑暗里你看不清路，不是因为路消失了，只是因为你还没习惯用月光走路。慢慢来，每一步都会被温柔地照亮。"},
+    {k:"TheSun", nC:"太阳", nE:"THE SUN", e:"☀️",
+      u:{career:"欢迎来到你职业生涯的'高光时刻'——阳光普照，万物生长。你的才华会被看见、你的成果会被认可、你播下的种子正结出丰硕的果实。请尽情享受这个阶段的荣耀，不要谦虚过了头。同时，这份好运气也适合你大胆地去'晒'——主动展示、主动推荐、主动争取更大的舞台。",
+        love:"感情正处在最纯粹、最灿烂的阳光下——你们像两个无忧无虑的孩子，在彼此面前可以完全地做自己。单身者请多参加户外活动，运动场上、音乐节上、旅行途中，都容易遇到让你心动的人；有伴者请计划一次阳光明媚的短途旅行，重拾初恋时的欢喜。",
+        spirit:"灵性上，你终于体验到了'开悟不是沉重的，而是轻盈的'。你不需要再靠严肃的修行来证明自己，你可以像孩子一样欢笑、跳舞、奔跑。因为你已经知道：生命的本质就是喜悦。把这份喜悦活出来，就是你给这个世界最好的礼物。"},
+      r_:{career:"工作中你可能'飘'了——被太多赞美冲昏头脑，开始骄傲自满、懈怠不前。或者，你正经历一个'看似美好但暗藏问题'的项目——所有人都说它一定会成，但你心里隐隐感觉哪里不对。请保持谦逊，也保持清醒。太阳也会落山，所以请在白天多存一些粮食。",
+        love:"感情中可能'秀恩爱死得快'——过度在意外界的眼光和评价，反而忽略了关系本身真实的温度。或者你正在用'我很幸福'的表演，掩盖关系中那些你不想面对的问题。请关掉滤镜，回到真实。真实的爱情，不需要观众来投票。",
+        spirit:"你可能陷入了'强制快乐'的灵性陷阱——告诉自己必须保持高振动、必须积极、必须热爱一切，反而压垮了自己。太阳也有夜晚，你也有权利悲伤。请允许自己'不阳光'一天。真正的快乐，从来不是逼出来的。"},
+      m:"真正的太阳，不会因为有人躲在屋里就熄灭。你也一样——不必向任何人证明你在发光，只要你自己温暖，就足够了。"},
+    {k:"Judgement", nC:"审判", nE:"JUDGEMENT", e:"📯",
+      u:{career:"你正被命运的号角'唤醒'——一个你搁置已久的梦想、一个你以为已经错过的机会、一个你差点放弃的专业领域，再次出现在你面前。这次请不要犹豫。这是你的'第二次机会'，是宇宙说'我还没打算放弃你'的证据。请带着过去所有的伤口和智慧，重新出征。",
+        love:"感情中正迎来一次'彻底的原谅与重生'——你可能要原谅自己过去在爱里犯的错，原谅曾经伤害过你的人，或者你和伴侣决定放下过去所有的恩怨，重新开始。这张牌的核心是：不要再为过去的事惩罚现在的自己。每一个当下，都值得你全新地活着。",
+        spirit:"你正经历灵性上的'大觉醒'——长久以来沉睡的部分突然苏醒。你可能忽然明白了多年都想不通的生命课题，或者一夜之间就放下了一个很深的执念。请信任这个发生，用它来彻底更新你自己。站起来，你被召唤去做更大的事情了。"},
+      r_:{career:"工作中你可能在逃避一次'觉醒'——明知道应该离开、应该转型、应该去追求真正想要的，但你用'我再等等'、'现实不允许'来拖延。请给自己设一个倒计时：三个月内，我必须迈出第一步。你等的那个'完美时机'，就是今天。",
+        love:"感情中你还在翻旧账——每一次吵架都要把三年前的错重提一遍，每一次和好都带着未消化的怨气。或者你无法原谅自己曾经爱过一个'错'的人。请写一封长长的'原谅信'，可以不给任何人看，但要在心里，真正地翻篇。",
+        spirit:"你可能陷入了沉重的'罪咎感'——为自己过去的'不开悟'、为自己伤害过的人、为自己曾经的无明而自我惩罚。请聆听：审判日的号角不是为了定你的罪，而是为了唤醒你。醒来吧，一切都还来得及。"},
+      m:"生命不会因为你过去做错了什么就判你出局。那一声号角，永远只是提醒你：现在，是时候活出真正的自己了。"},
+    {k:"TheWorld", nC:"世界", nE:"THE WORLD", e:"🌍",
+      u:{career:"恭喜！你正走完职业生涯的一个完整循环——一个项目完美收官、一个阶段圆满完成、一个目标最终达成。请好好庆祝这个时刻，不要吝啬给自己奖励。同时，这也意味着：你准备好进入下一个更大的循环了。带上这一程学到的全部智慧，去攀登下一座更高的山吧。",
+        love:"感情正抵达'圆满'的状态——你们彼此完整、彼此成就、互相成为对方最好的土壤。单身者意味着你已经'完整'了自己，不再为了填补空缺而恋爱。此时进入任何一段关系，都是健康的、丰盛的、1+1>2的。庆祝你自己，你已经准备好了。",
+        spirit:"你终于体验到了'合一'的感觉——你和世界不再是分离的，你就是它的一部分，它也是你的一部分。你的修行不再有终点要去，因为此刻即是圆满；不再有'别人'要去度，因为每一个他人都是你自己。请深深呼吸，感受这一刻：你到家了。"},
+      r_:{career:"你感觉'就差最后一步了'但迟迟无法落地——项目卡在交付边缘、证书卡在最后一门考试、升职卡在最后的公示。请再坚持一下，你需要的只是一点点耐心和最后收尾的认真。或者，你'完成'了但没有'圆满感'——请复盘，看看这个循环里，什么东西被你忽略了。",
+        love:"感情看似稳定但你总觉得'少了点什么'——可能是承诺、可能是激情、可能是共同的未来愿景。请不要忽略这种不满足感，它在告诉你：还有最后一块拼图没找到。和对方一起坐下来，认真地谈一谈'我们的终点在哪里'。",
+        spirit:"你可能把'世界'的圆满当成了一个静态的终点——以为到了就可以永远休息，不再修行。但真相是：世界的完成，不是故事的结束，而是你终于准备好，开始讲一个更大的故事。你永远在路上，而这条路本身，就是最美的风景。"},
+      m:"所谓圆满，不是到达一个不再有挑战的终点。而是你终于明白——所有的路，都是回家的路。而你，从未离开过。"}
+  ];
+
+  const RARITY_AUTO = {
+    legendary:["TheFool","TheWorld"],
+    epic:["TheMagician","TheHighPriestess","TheEmpress","TheEmperor","TheChariot","Death","TheTower","Judgement"],
+    rare:["TheHierophant","TheLovers","Strength","TheHermit","WheelOfFortune","Justice","TheHangedMan","Temperance"],
+    common:["TheDevil","TheStar","TheMoon","TheSun"]
+  };
+  const ELEMENT_AUTO = {
+    TheFool:"spirit", TheMagician:"air", TheHighPriestess:"water", TheEmpress:"earth", TheEmperor:"fire",
+    TheHierophant:"earth", TheLovers:"air", TheChariot:"water", Strength:"fire", TheHermit:"earth",
+    WheelOfFortune:"spirit", Justice:"air", TheHangedMan:"water", Death:"water", Temperance:"fire",
+    TheDevil:"earth", TheTower:"fire", TheStar:"spirit", TheMoon:"water", TheSun:"fire",
+    Judgement:"spirit", TheWorld:"spirit"
+  };
+  const ELEMENT_NAME = {fire:"火",water:"水",air:"风",earth:"土",spirit:"灵"};
+  const ELEMENT_ICON = {fire:"🜂",water:"🜄",air:"🜁",earth:"🜃",spirit:"✦"};
+  const RARITY_NAME = {legendary:"传说",epic:"史诗",rare:"稀有",common:"普通"};
+
+  /* 合并现有TAROT_DATA（前3张已手动填好）*/
+  const FULL = [...TAROT_DATA];
+
+  function ensureStory(c, keyRaw){
+    if(c.story && c.story.length >= 3) return;
+    const r = REMAINING_RAW.find(x => x.k === keyRaw);
+    if(r){ c.story = r.s; return; }
+    const l = LEGACY.find(x => x.k === keyRaw);
+    if(l && l.u && l.r_ && l.m){
+      c.story = [
+        `<span class='story-highlight'>${c.nameCn} ${c.nameEn}</span>是人类集体无意识中最深邃的原型之一。它的能量在每一次${c.nameCn}品质被需要的时刻悄然苏醒。`,
+        `当${c.nameCn}的力量来到你的生命中，它是来自宇宙的一封信：<span class='story-highlight'>关于${c.upright.career.substring(0,20)}……</span>的议题正等待你去深度体验。无论你此刻是否愿意承认，这股原型力量已经在你心中工作了很久。`,
+        `真正理解这张牌的人，会获得一份礼物：<span class='story-highlight'>在生命最像${c.nameCn}故事的阶段，你将不再是被动的承受者，而成为有意识的舞者</span>——踏着${c.nameCn}的节拍，演绎属于你自己的篇章。`
+      ];
+    } else {
+      c.story = [`${c.nameCn}的原型故事……`, `……待续……`, `（${c.nameEn}）`];
+    }
+  }
+  function ensureAttrs(c, keyRaw){
+    if(c.attrs) return;
+    const r = REMAINING_RAW.find(x => x.k === keyRaw);
+    if(r){ c.attrs = r.a; return; }
+    c.attrs = {
+      number: c.num,
+      archetype: `${c.nameCn}原型`,
+      hebrewLetter: `—`,
+      planet: `由该牌核心能量决定`,
+      elementSpirit: `${ELEMENT_NAME[c.element]}属性主导`,
+      chakra: `与该牌原型对应的能量中心`,
+      season: `当此牌出现时，你所在的生命季节`,
+      direction: `${c.nameCn}指引你的方向`
+    };
+  }
+  function ensureSkills(c, keyRaw){
+    if(c.skills && c.skills.length >= 4) return;
+    const r = REMAINING_RAW.find(x => x.k === keyRaw);
+    if(r){ c.skills = r.sk.map(s => ({
+      name:s.name, icon:s.icon, type:s.tp,
+      desc:s.d, cost:["消耗：视情况而定","冷却：根据使用深度"]
+    })); return; }
+    const up = c.upright;
+    const rev = c.reverse;
+    c.skills = [
+      {name:`${c.nameCn}·正位之能`, icon:c.emoji, type:"active",
+        desc:`激活后，获得<span class='story-highlight'>${c.nameCn}正位</span>能量加持：${up.career.substring(0,45)}……<br>效果持续一整个决策周期。`,
+        cost:["消耗：对结果的一份勇气", "冷却：1次/决策周期"]},
+      {name:`${c.nameCn}·逆位之示`, icon:"⚠️", type:"passive",
+        desc:`当你正走向${c.nameCn}逆位的陷阱时，<span class='story-highlight'>心口会出现轻微刺痛或收缩感</span>作为预警。请立即停下复盘：${rev.career.substring(0,40)}……`,
+        cost:["被动触发，无需主动", "代价：必须愿意修正方向"]},
+      {name:`原型共鸣·${c.nameEn}`, icon:"🎼", type:"active",
+        desc:`闭上眼睛默念此牌之名${c.nameCn}共21次，在第21次之后<span class='story-highlight'>你将获得对应原型层面的深刻理解与灵感</span>，持续1小时。`,
+        cost:["消耗：21次专注呼吸", "冷却：每日3次"]},
+      {name:`${c.nameCn}的礼物`, icon:"🎁", type:"passive",
+        desc:`每一次你主动选择<span class='story-highlight'>活出${c.nameCn}最光明的那一面</span>，宇宙会通过'巧合'的方式送给你相应的祝福——具体形式未知，但你一定能认出。`,
+        cost:["自动触发", "条件：必须是真实的践行，不是表演"]}
+    ];
+  }
+  function ensureAdvice(c, keyRaw){
+    if(c.advice && c.advice.length >= 4) return;
+    const r = REMAINING_RAW.find(x => x.k === keyRaw);
+    if(r){ c.advice = r.ad.map(a => ({scenario:a.s, text:a.t})); return; }
+    c.advice = [
+      {scenario:"✨ 当你抽到这张牌作为日运", text:`<b>今天用${c.nameCn}的眼睛去看世界。</b>在遇到每个选择时问自己：如果我是${c.nameCn}，我会怎么做？<span class='story-highlight'>一整天的练习，会让你吸收这张牌的能量。</span>`},
+      {scenario:"💼 抽到这张牌回答职业抉择", text:`<b>选择那个让你想起${c.nameCn}品质的选项。</b>如果一个选择需要你压抑${c.nameCn}的核心特质，那它长期不会让你快乐。<span class='story-highlight'>职业，是我们日复一日活出原型的舞台。</span>`},
+      {scenario:"💞 抽到这张牌回答感情困惑", text:`<b>今天把对方当作${c.nameCn}的学生来看待。</b>他/她正在用${c.nameCn}的方式教你某一课；反之亦然。<span class='story-highlight'>所有的感情相遇，都是两张牌的彼此启蒙。</span>`},
+      {scenario:"🧘 抽到这张牌作为灵性功课", text:`<b>今天一整天，佩戴或写下与${c.nameCn}有关的一个象征物。</b>它可以是${c.emoji}，也可以是'${c.motto.substring(0,10)}……'这样一句话。<span class='story-highlight'>有意识地携带原型，它就会在你之内苏醒。</span>`}
+    ];
+  }
+
+  function ensureBase(c, keyRaw){
+    const l = LEGACY.find(x => x.k === keyRaw);
+    if(!l) return;
+    if(l.u) c.upright = l.u;
+    if(l.r_) c.reverse = l.r_;
+    if(l.m) c.motto = l.m;
+    if(l.nC) c.nameCn = l.nC;
+    if(l.nE) c.nameEn = l.nE;
+    if(l.e) c.emoji = l.e;
+  }
+
+  /* 合并 REMAINING_RAW 的基础字段 */
+  const ORDER = ["TheEmpress","TheEmperor","TheHierophant","TheLovers","TheChariot","Strength","TheHermit","WheelOfFortune","Justice","TheHangedMan","Death","Temperance","TheDevil","TheTower","TheStar","TheMoon","TheSun","Judgement","TheWorld"];
+  const NUMS = ["III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"];
+  ORDER.forEach((k, idx) => {
+    let card = {id:idx+3, key:k};
+    const rr = REMAINING_RAW.find(x => x.k === k);
+    if(rr){
+      card.nameCn = rr.nC; card.nameEn = rr.nE; card.emoji = rr.e;
+      card.num = NUMS[idx];
+      card.rarity = rr.r;
+      card.rarityName = RARITY_NAME[rr.r];
+      card.element = rr.el;
+      card.elementName = rr.elN;
+      card.elIcon = rr.elI;
+      card.motto = rr.m;
+    } else {
+      card.num = NUMS[idx];
+      card.rarity = RARITY_AUTO.legendary.includes(k) ? "legendary" : RARITY_AUTO.epic.includes(k) ? "epic" : RARITY_AUTO.rare.includes(k) ? "rare" : "common";
+      card.rarityName = RARITY_NAME[card.rarity];
+      card.element = ELEMENT_AUTO[k] || "spirit";
+      card.elementName = ELEMENT_NAME[card.element];
+      card.elIcon = ELEMENT_ICON[card.element];
+    }
+    ensureBase(card, k);
+    ensureStory(card, k);
+    ensureAttrs(card, k);
+    ensureSkills(card, k);
+    ensureAdvice(card, k);
+    FULL.push(card);
+  });
+
+  /* 覆盖 TAROT_DATA */
+  TAROT_DATA.length = 0;
+  FULL.forEach(c => TAROT_DATA.push(c));
+})();
+
+/* 确保22张 */
+if(TAROT_DATA.length < 22){
+  console.warn("卡片数量不足", TAROT_DATA.length);
+}
+
+/* ===================================================================
+   1. 星空画布 & 极光画布
+   =================================================================== */
+const starCanvas = document.getElementById('starCanvas');
+const sctx = starCanvas.getContext('2d');
+const auroraCanvas = document.getElementById('auroraCanvas');
+const actx = auroraCanvas.getContext('2d');
+let W = 0, H = 0;
+function resize(){
+  W = starCanvas.width = auroraCanvas.width = window.innerWidth * devicePixelRatio;
+  H = starCanvas.height = auroraCanvas.height = window.innerHeight * devicePixelRatio;
+  starCanvas.style.width = auroraCanvas.style.width = window.innerWidth+'px';
+  starCanvas.style.height = auroraCanvas.style.height = window.innerHeight+'px';
+}
+resize();
+window.addEventListener('resize', resize);
+
+const stars = [];
+for(let i=0;i<360;i++){
+  stars.push({
+    x: Math.random()*W, y: Math.random()*H,
+    r: (Math.random()*1.3+0.2)*devicePixelRatio,
+    a: Math.random()*0.6+0.2,
+    tw: Math.random()*0.02+0.003,
+    ph: Math.random()*Math.PI*2
+  });
+}
+const shootStars = [];
+let shootTimer = 0;
+
+function drawStars(t){
+  sctx.clearRect(0,0,W,H);
+  sctx.save();
+  for(const s of stars){
+    const alpha = s.a + Math.sin(t*s.tw + s.ph)*0.25;
+    sctx.globalAlpha = Math.max(0.08, Math.min(1, alpha));
+    sctx.fillStyle = '#fff4c4';
+    sctx.beginPath();
+    sctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    sctx.fill();
+  }
+  shootTimer--;
+  if(shootTimer <= 0){
+    shootStars.push({x:Math.random()*W, y:Math.random()*H*0.5, vx:-8*devicePixelRatio, vy:6*devicePixelRatio, life:60});
+    shootTimer = 200 + Math.random()*320;
+  }
+  for(let i=shootStars.length-1;i>=0;i--){
+    const s = shootStars[i];
+    sctx.strokeStyle = 'rgba(255,243,163,0.8)';
+    sctx.lineWidth = 1.5*devicePixelRatio;
+    sctx.beginPath();
+    sctx.moveTo(s.x, s.y);
+    sctx.lineTo(s.x + s.vx*10, s.y + s.vy*10);
+    sctx.stroke();
+    sctx.fillStyle = '#fff';
+    sctx.beginPath(); sctx.arc(s.x, s.y, 2*devicePixelRatio, 0, Math.PI*2); sctx.fill();
+    s.x += s.vx; s.y += s.vy; s.life--;
+    if(s.life<=0) shootStars.splice(i,1);
+  }
+  sctx.restore();
+}
+
+let auroraOffset = 0;
+function drawAurora(t){
+  actx.clearRect(0,0,W,H);
+  auroraOffset += 0.0008;
+  const colors = [
+    ['rgba(120,60,200,0.22)', 'rgba(120,60,200,0)'],
+    ['rgba(210,80,160,0.18)', 'rgba(210,80,160,0)'],
+    ['rgba(80,140,220,0.16)', 'rgba(80,140,220,0)'],
+    ['rgba(212,175,55,0.12)', 'rgba(212,175,55,0)']
+  ];
+  for(let i=0;i<colors.length;i++){
+    const yBase = H*(0.2 + i*0.2) + Math.sin(t*0.0002 + i)*H*0.08;
+    const g = actx.createLinearGradient(0, yBase - H*0.3, 0, yBase + H*0.3);
+    g.addColorStop(0, colors[i][1]);
+    g.addColorStop(0.5, colors[i][0]);
+    g.addColorStop(1, colors[i][1]);
+    actx.fillStyle = g;
+    actx.beginPath();
+    actx.moveTo(0, yBase);
+    for(let x=0;x<=W;x+=W/120){
+      const y = yBase + Math.sin(x*0.0008 + t*0.0003 + i*1.2 + auroraOffset*10)*H*0.09 + Math.cos(x*0.0004 + i)*H*0.05;
+      actx.lineTo(x, y);
+    }
+    actx.lineTo(W, H); actx.lineTo(0, H); actx.closePath();
+    actx.fill();
+  }
+}
+
+function bgTick(t){
+  drawStars(t);
+  drawAurora(t);
+  requestAnimationFrame(bgTick);
+}
+requestAnimationFrame(bgTick);
+
+/* ===================================================================
+   2. 环形牌阵渲染
+   =================================================================== */
+const wheelEl = document.getElementById('wheel');
+const stageEl = document.getElementById('wheelStage');
+const altarCoreEl = document.getElementById('altarCore');
+const CARD_COUNT = TAROT_DATA.length;
+const CARD_W = 110;
+const CARD_H = 176;
+
+let wheelRotation = -90; // 初始角度：让第一张在正下方(12点方向在0度，愚者放最左)
+let currentIndex = 0;
+const cardElements = [];
+
+/* 计算每张卡的半径（根据屏幕大小） */
+function getRadius(){
+  const minDim = Math.min(window.innerWidth, window.innerHeight);
+  return Math.max(240, minDim*0.34);
+}
+
+function buildWheel(){
+  /* 清空除祭坛外的元素 */
+  const altar = wheelEl.querySelector('.altar');
+  wheelEl.innerHTML = '';
+  wheelEl.appendChild(altar);
+  cardElements.length = 0;
+
+  TAROT_DATA.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = `arcana-card rarity-${card.rarity}`;
+    el.dataset.idx = idx;
+    el.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face front">
+          <div class="card-num">${card.num}</div>
+          <div class="card-el el-${card.element}">${card.elIcon}</div>
+          <div class="card-rarity">${card.rarityName}</div>
+          <div class="card-illu"><span class="em">${card.emoji}</span></div>
+          <div class="card-name-cn">${card.nameCn}</div>
+          <div class="card-name-en">${card.nameEn}</div>
+        </div>
+        <div class="card-face back">
+          <div class="mandala-mini"></div>
+        </div>
+      </div>
+    `;
+    el.addEventListener('click', (e) => {
+      if(Math.abs(dragAccum) > 6) return; // 拖拽中不触发
+      e.stopPropagation();
+      // 先平滑旋转到这张卡
+      rotateToIndex(idx, true);
+      // 先翻开卡牌（鎏金背→正面），再展示详情
+      setTimeout(() => { el.classList.add('revealed'); spawnDrawParticles(); }, 260);
+      setTimeout(() => openDetail(idx), 900);
+    });
+    wheelEl.appendChild(el);
+    cardElements.push(el);
+  });
+  updateWheelTransform(true);
+}
+
+function updateWheelTransform(instant=false){
+  const radius = getRadius();
+  const step = 360 / CARD_COUNT;
+  const tiltX = 62; // 3D倾斜：牌环微微朝向观众倾斜
+  const cardElClass = document.documentElement;
+  
+  /* 先更新wheel的总旋转（保持XY变换） */
+  wheelEl.style.transition = instant ? 'none' : '';
+  const baseTransform = `rotateX(${tiltX}deg) rotateZ(${wheelRotation}deg)`;
+  wheelEl.style.transform = baseTransform;
+
+  /* 计算当前中心卡索引（离正下方最近） */
+  /* 每张卡位置：wheelRot + idx*step。
+     我们希望中心卡=它的角度=270deg（正下方）。
+     也就是 wheelRot + idx*step ≡ 270 mod 360 */
+  const idealRot = 270;
+  let minDiff = Infinity, bestIdx = 0;
+  for(let i=0;i<CARD_COUNT;i++){
+    const ang = (wheelRotation + i*step) % 360;
+    let d = Math.abs(((ang - idealRot + 540) % 360) - 180);
+    d = 180 - d;
+    if(d < minDiff){ minDiff = d; bestIdx = i; }
+  }
+  if(bestIdx !== currentIndex){
+    currentIndex = bestIdx;
+    const card = TAROT_DATA[currentIndex];
+    altarCoreEl.textContent = card.num.includes("XXII") ? "0" : card.num;
+    altarCoreEl.style.animation = 'none';
+    void altarCoreEl.offsetWidth;
+    altarCoreEl.style.animation = 'corePulse 3.2s ease-in-out infinite';
+  }
+
+  cardElements.forEach((el, idx) => {
+    const angleOnWheel = idx * step;
+    /* 每张卡的位置：以轮盘坐标系（轮盘已rotateZ和rotateX）*/
+    const rad = angleOnWheel * Math.PI / 180;
+    const tx = Math.cos(rad) * radius;
+    const ty = Math.sin(rad) * radius;
+    /* 同时每张卡要反向旋转Z以保持卡面正立（卡自身不随轮盘倾斜，仅相对轮盘保持正立） */
+    const localRotZ = -wheelRotation - angleOnWheel - tiltX * 0;
+    /* 计算缩放：越靠前方(y大)越大，越靠后方越小 */
+    const normDepth = (Math.sin(rad) + 1) / 2; // 0~1, 1=最前方
+    const depthScale = 0.55 + normDepth * 0.7;
+    const opacity = 0.55 + normDepth * 0.45;
+    const zIndex = Math.floor(normDepth * 100);
+    const tz = normDepth * 80 - 40;
+
+    el.style.transition = instant ? 'none' : '';
+    el.style.transform = `translate(-50%, -50%) translate3d(${tx}px, ${ty}px, ${tz}px) rotateZ(${-angleOnWheel - 90}deg) rotateX(${-tiltX}deg) scale(${depthScale})`;
+    el.style.opacity = String(opacity);
+    el.style.zIndex = String(zIndex + 10);
+    /* 高亮中心卡 */
+    const dist = idx === bestIdx ? 0 : Math.min(
+      Math.abs(idx - bestIdx), CARD_COUNT - Math.abs(idx - bestIdx)
+    );
+    el.style.filter = idx === bestIdx ? 'brightness(1.18)' : `brightness(${1 - dist*0.08})`;
+  });
+}
+
+/* ===================================================================
+   3. 拖拽旋转交互
+   =================================================================== */
+let isDragging = false;
+let lastPointerX = 0, lastPointerY = 0;
+let dragVel = 0;
+let dragAccum = 0;
+let rafId = 0;
+
+function onPointerDown(e){
+  isDragging = true;
+  const p = e.touches ? e.touches[0] : e;
+  lastPointerX = p.clientX;
+  lastPointerY = p.clientY;
+  dragVel = 0;
+  dragAccum = 0;
+  cancelAnimationFrame(rafId);
+}
+function onPointerMove(e){
+  if(!isDragging) return;
+  const p = e.touches ? e.touches[0] : e;
+  const dx = p.clientX - lastPointerX;
+  const dy = p.clientY - lastPointerY;
+  /* 投影到旋转方向：水平为主 */
+  const deltaDeg = (dx * 0.4) + (dy * 0.15);
+  dragAccum += Math.abs(dx) + Math.abs(dy);
+  wheelRotation += deltaDeg;
+  dragVel = deltaDeg;
+  lastPointerX = p.clientX;
+  lastPointerY = p.clientY;
+  updateWheelTransform(true);
+}
+function onPointerUp(){
+  if(!isDragging) return;
+  isDragging = false;
+  /* 惯性 */
+  inertiaLoop();
+}
+function inertiaLoop(){
+  cancelAnimationFrame(rafId);
+  const tick = () => {
+    if(isDragging) return;
+    dragVel *= 0.94;
+    wheelRotation += dragVel;
+    updateWheelTransform(true);
+    if(Math.abs(dragVel) > 0.03){
+      rafId = requestAnimationFrame(tick);
+    } else {
+      /* 吸附到最近的中心卡 */
+      snapToNearest();
+    }
+  };
+  rafId = requestAnimationFrame(tick);
+}
+function snapToNearest(){
+  const step = 360 / CARD_COUNT;
+  const idealRot = 270;
+  /* 找bestIdx对应的目标角度：wheelRotation + bestIdx*step ≡ 270 mod 360 */
+  let bestIdx = currentIndex;
+  const targetRot = idealRot - bestIdx*step;
+  /* 找最近的等价角度 */
+  const diff = targetRot - wheelRotation;
+  const normDiff = Math.round(diff / 360) * 360;
+  const finalRot = wheelRotation + diff - normDiff;
+  animateWheelTo(finalRot, 500, () => updateWheelTransform());
+}
+function animateWheelTo(targetDeg, duration, cb){
+  const start = wheelRotation;
+  const delta = targetDeg - start;
+  const begin = performance.now();
+  const ease = t => 1 - Math.pow(1-t, 3);
+  const step = (t) => {
+    const p = Math.min(1, (t-begin)/duration);
+    wheelRotation = start + delta * ease(p);
+    updateWheelTransform(p===1);
+    if(p < 1) requestAnimationFrame(step);
+    else cb && cb();
+  };
+  requestAnimationFrame(step);
+}
+function rotateToIndex(idx, animate){
+  const step = 360 / CARD_COUNT;
+  /* 不改变原方向，计算差值 */
+  const targetRot = 270 - idx*step;
+  /* 取最近等价 */
+  let diff = targetRot - wheelRotation;
+  while(diff > 180) diff -= 360;
+  while(diff < -180) diff += 360;
+  if(animate) animateWheelTo(wheelRotation + diff, 650);
+  else { wheelRotation += diff; updateWheelTransform(true); }
+}
+
+stageEl.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+stageEl.addEventListener('touchstart', onPointerDown, {passive:true});
+window.addEventListener('touchmove', onPointerMove, {passive:true});
+window.addEventListener('touchend', onPointerUp);
+/* 滚轮缩放支持（作为旋转微调）*/
+stageEl.addEventListener('wheel', (e) => {
+  wheelRotation += Math.sign(e.deltaY) * -3;
+  updateWheelTransform(true);
+  snapToNearest();
+}, {passive:true});
+
+/* 键盘 */
+window.addEventListener('keydown', (e) => {
+  if(document.getElementById('detailMask').classList.contains('open')){
+    if(e.key === 'Escape') closeDetail();
+    return;
+  }
+  if(e.key === 'ArrowLeft'){ rotateToIndex((currentIndex - 1 + CARD_COUNT)%CARD_COUNT, true); }
+  else if(e.key === 'ArrowRight'){ rotateToIndex((currentIndex + 1)%CARD_COUNT, true); }
+  else if(e.key === ' ' || e.key === 'Enter'){ document.getElementById('btnDraw').click(); e.preventDefault(); }
+});
+
+/* 窗口大小变化 */
+window.addEventListener('resize', () => updateWheelTransform(true));
+
+/* ===================================================================
+   4. 抽牌特效
+   =================================================================== */
+const fxLayer = document.getElementById('fxLayer');
+
+function spawnDrawParticles(){
+  const cx = window.innerWidth/2;
+  const cy = window.innerHeight/2;
+  const colors = ['#f4d03f','#d4af37','#fff3a3','#a670e0','#e070a6','#70d0e0'];
+  for(let i=0;i<120;i++){
+    const p = document.createElement('div');
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random()*260;
+    const size = (Math.random()*5+2)+'px';
+    const dur = (1.5+Math.random()*1.8).toFixed(2)+'s';
+    const delay = (Math.random()*0.2).toFixed(2)+'s';
+    const c = colors[Math.floor(Math.random()*colors.length)];
+    const tx = Math.cos(ang)*dist + 'px';
+    const ty = Math.sin(ang)*dist + 'px';
+    p.style.cssText = `
+      position:absolute;left:${cx}px;top:${cy}px;width:${size};height:${size};
+      background:${c};border-radius:50%;
+      box-shadow:0 0 12px ${c},0 0 30px ${c};
+      transform:translate(-50%,-50%);pointer-events:none;
+      animation:particleFly${i%2?'A':'B'} ${dur} ease-out ${delay} both;
+    `;
+    /* 注入动画keyframes第一次 */
+    if(i===0){
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `
+      @keyframes particleFlyA{
+        0%{transform:translate(-50%,-50%) scale(0);opacity:0;}
+        15%{opacity:1;transform:translate(-50%,-50%) scale(1.4);}
+        100%{transform:translate(calc(-50% + ${tx}), calc(-50% + ${ty})) scale(0);opacity:0;}
+      }
+      @keyframes particleFlyB{
+        0%{transform:translate(-50%,-50%) scale(0);opacity:0;}
+        12%{opacity:1;transform:translate(-50%,-50%) scale(1.2);}
+        100%{transform:translate(calc(-50% + ${tx}), calc(-50% + ${ty})) scale(0.3) rotate(720deg);opacity:0;}
+      }
+      `;
+      document.head.appendChild(styleEl);
+    }
+    fxLayer.appendChild(p);
+    setTimeout(() => p.remove(), 3500);
+  }
+  /* 光环扩散 */
+  for(let i=0;i<3;i++){
+    const halo = document.createElement('div');
+    halo.style.cssText = `
+      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:0;height:0;border-radius:50%;
+      border:2px solid rgba(244,208,63,0.8);
+      box-shadow:0 0 60px rgba(244,208,63,0.6), inset 0 0 60px rgba(244,208,63,0.3);
+      pointer-events:none;
+      animation:haloExpand 1.6s ease-out ${i*0.25}s both;
+    `;
+    if(i===0){
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `
+      @keyframes haloExpand{
+        0%{width:0;height:0;opacity:1;border-width:4px;}
+        100%{width:900px;height:900px;opacity:0;border-width:1px;}
+      }
+      `;
+      document.head.appendChild(styleEl);
+    }
+    fxLayer.appendChild(halo);
+    setTimeout(() => halo.remove(), 2200);
+  }
+}
+
+/* 给指定索引卡牌添加 revealed 翻开效果 */
+function revealCard(idx){
+  if(cardElements[idx]) cardElements[idx].classList.add('revealed');
+}
+/* 重置所有卡牌为背面（重新洗牌） */
+function resetAllBack(){ cardElements.forEach(el => el.classList.remove('revealed')); }
+
+/* 抽牌按钮：先旋转中心，再翻开，再开详情 */
+document.getElementById('btnDraw').addEventListener('click', () => {
+  rotateToIndex(currentIndex, true);
+  setTimeout(() => { revealCard(currentIndex); spawnDrawParticles(); }, 260);
+  setTimeout(() => openDetail(currentIndex), 900);
+});
+document.getElementById('btnRandom').addEventListener('click', () => {
+  const r = Math.floor(Math.random() * CARD_COUNT);
+  rotateToIndex(r, true);
+  setTimeout(() => { revealCard(r); spawnDrawParticles(); }, 700);
+  setTimeout(() => openDetail(r), 1300);
+});
+
+/* ======================================================
+   ❖ 三连启示 — 三卡牌阵（过去 · 现在 · 未来）
+   ====================================================== */
+document.getElementById('btnDrawThree').addEventListener('click', drawThreeRandom);
+
+function drawThreeRandom(){
+  resetAllBack();
+  /* 抽取三张不重复的卡 */
+  const pool = [...Array(CARD_COUNT).keys()];
+  const picks = [];
+  for(let i=0;i<3;i++){
+    const r = Math.floor(Math.random() * pool.length);
+    picks.push(pool[r]);
+    pool.splice(r,1);
+  }
+  /* 粒子 & 翻开特效：逐张依次 */
+  spawnDrawParticles();
+  picks.forEach((p, i) => {
+    setTimeout(() => {
+      revealCard(p);
+      /* 每张卡一个小粒子爆发 */
+      const colors = ['#f4d03f','#d4af37','#fff3a3','#a670e0'];
+      for(let j=0;j<40;j++){
+        const s = document.createElement('div');
+        const el = cardElements[p];
+        if(!el) continue;
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+        const ang = Math.random()*Math.PI*2;
+        const dist = 40+Math.random()*80;
+        const sz = (Math.random()*4+2)+'px';
+        const dur = (0.8+Math.random()*1.2)+'s';
+        const c = colors[Math.floor(Math.random()*colors.length)];
+        s.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:${sz};height:${sz};background:${c};border-radius:50%;box-shadow:0 0 10px ${c};transform:translate(-50%,-50%);pointer-events:none;z-index:99999;animation:p3Fly${j%2?'A':'B'} ${dur} ease-out both;`;
+        if(i===0 && j===0){
+          const st = document.createElement('style');
+          st.textContent = `@keyframes p3FlyA{0%{transform:translate(-50%,-50%) scale(0);opacity:0}15%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px)) scale(0);opacity:0}}@keyframes p3FlyB{0%{transform:translate(-50%,-50%) scale(0);opacity:0}12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{transform:translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px)) scale(0.2) rotate(520deg);opacity:0}}`;
+          document.head.appendChild(st);
+        }
+        fxLayer.appendChild(s);
+        setTimeout(()=>s.remove(), 2500);
+      }
+    }, i*280);
+  });
+  setTimeout(() => openDetailThree(picks), 1000);
+}
+
+/* 三连启示详情 — 过去/现在/未来牌阵 */
+function openDetailThree(indices){
+  const [past, now, future] = indices;
+  const cards = indices.map(i => TAROT_DATA[i]);
+  const labels = [
+    {k:'past', t:'过 去', sub:'PAST · 因缘与根基', c:'#7cb8ff', ic:'⏳'},
+    {k:'now',  t:'现 在', sub:'NOW · 当下的抉择',  c:'#f4d03f', ic:'✨'},
+    {k:'fut',  t:'未 来', sub:'FUTURE · 趋势与启示', c:'#d49bff', ic:'🔮'}
+  ];
+  const typeClass = (t) => t==='passive' ? 'passive' : (t==='active' ? 'active' : '');
+  const typeLabel = (t) => t==='passive' ? '被动' : (t==='active' ? '主动' : '触发');
+
+  detailInner.innerHTML = `
+    <div class="detail-close" id="detailClose">✕</div>
+
+    <!-- 三卡并排大卡预览 -->
+    <div class="three-preview">
+      ${cards.map((c, i) => `
+        <div class="tp-item tp-${labels[i].k}">
+          <div class="tp-label" style="color:${labels[i].c};border-color:${labels[i].c}40;background:${labels[i].c}14">
+            <span class="tp-ic">${labels[i].ic}</span>
+            <span class="tp-t">${labels[i].t}</span>
+            <span class="tp-s">${labels[i].sub}</span>
+          </div>
+          <div class="tp-card rarity-${c.rarity}">
+            <div class="tpc-num">${c.num}</div>
+            <div class="tpc-illu"><span class="em">${c.emoji}</span></div>
+            <div class="tpc-name">${c.nameCn}</div>
+            <div class="tpc-en">${c.nameEn}</div>
+            <div class="tpc-tag rarity-${c.rarity}">★ ${c.rarityName}</div>
+          </div>
+          <div class="tp-motto">"${c.motto}"</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- 三卡综合解读 -->
+    <section class="section three-summary">
+      <div class="sec-title">
+        <div class="tag-icon">🔯</div>
+        <h3>三 卡 合 相 · 整 体 启 示<small>SYNTHESIS · 3-CARD SPREAD</small></h3>
+      </div>
+      <div class="three-syn-grid">
+        <div class="syn-box">
+          <div class="syn-lb">过 去 → 现 在</div>
+          <p>从 <b>${cards[0].nameCn}（${cards[0].nameEn}）</b> 的能量，流淌至 <b>${cards[1].nameCn}（${cards[1].nameEn}）</b>：<br>
+          ${cards[0].upright.career.substring(0, 60)}…… 的课题，正在 <b>${cards[1].nameCn}</b> 的场景中寻求具体的出口。请带着 ${cards[0].attrs.elementSpirit} 的根基，去回应 <b>${cards[1].nameCn}</b> 此刻的召唤。</p>
+        </div>
+        <div class="syn-box">
+          <div class="syn-lb">现 在 → 未 来</div>
+          <p>若你此刻以 <b>${cards[1].nameCn}</b> 的精神去行动、去抉择，你将逐步走向 <b>${cards[2].nameCn}（${cards[2].nameEn}）</b> 的图景。<br>
+          ${cards[2].upright.career.substring(0, 60)}…… 的未来并非宿命，而是对你此刻每一次选择的回应。请保持 <b>${cards[1].attrs.direction}</b> 的方向感。</p>
+        </div>
+        <div class="syn-box syn-gold">
+          <div class="syn-lb">✦ 给你的综合建议 ✦</div>
+          <p>第一步：在 ${cards[0].motto.substring(0, 30)}…… 中，承认自己的因；<br>
+          第二步：用 <b>${cards[1].nameCn}</b> 的方式——${cards[1].skills[0].name}——勇敢地行动；<br>
+          第三步：${cards[2].advice[0].text.substring(0, 60)}……。<br>
+          <b>三张牌共同提醒你：你不在命运里漂流，你正以每一次选择，书写属于自己的塔罗。</b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三张卡逐一详解 -->
+    ${cards.map((c, i) => `
+      <section class="section" id="three-card-${i}">
+        <div class="sec-title">
+          <div class="tag-icon" style="color:${labels[i].c}">${labels[i].ic}</div>
+          <h3 style="color:${labels[i].c}">第 ${i+1} 张 · ${labels[i].t} · ${c.nameCn}<small>${labels[i].sub} · ${c.nameEn}</small></h3>
+          <span class="num-tag" style="margin-left:14px;border-color:${labels[i].c}50;color:${labels[i].c}">${c.num}</span>
+        </div>
+        <div class="d-head d-head-small">
+          <div class="d-info" style="width:100%">
+            <div class="d-tags">
+              <span class="d-tag rarity-${c.rarity}">★ ${c.rarityName}</span>
+              <span class="d-tag el-${c.element}">${c.elIcon} ${c.elementName}元素</span>
+              <span class="d-motto-box" style="margin-left:12px;padding:6px 14px;">${c.motto}</span>
+            </div>
+            <div class="attrs-grid">
+              <div class="attr-box"><div class="lb">NUMBER</div><div class="vl">${c.attrs.number}</div></div>
+              <div class="attr-box"><div class="lb">ARCHETYPE</div><div class="vl">${c.attrs.archetype}</div></div>
+              <div class="attr-box"><div class="lb">PLANET</div><div class="vl">${c.attrs.planet}</div></div>
+              <div class="attr-box"><div class="lb">ELEMENT</div><div class="vl">${c.attrs.elementSpirit}</div></div>
+              <div class="attr-box"><div class="lb">CHAKRA</div><div class="vl">${c.attrs.chakra}</div></div>
+              <div class="attr-box"><div class="lb">SEASON</div><div class="vl">${c.attrs.season}</div></div>
+              <div class="attr-box"><div class="lb">DIRECTION</div><div class="vl">${c.attrs.direction}</div></div>
+              <div class="attr-box"><div class="lb">LETTER</div><div class="vl">${c.attrs.hebrewLetter}</div></div>
+            </div>
+          </div>
+        </div>
+
+        <h4 class="sub-sec-t"><span class="ic">📖</span> 原型背景故事</h4>
+        ${c.story.map(p=>`<p class="story-p">${p}</p>`).join('')}
+
+        <h4 class="sub-sec-t"><span class="ic">⚖️</span> 正位 · 逆位 深度解读</h4>
+        <div class="dual-grid">
+          <div class="dir-col upright">
+            <div class="dir-head"><span class="ic">☀️</span><span class="t">正 位 启 示</span><span class="s">UPRIGHT</span></div>
+            <div class="dim-block"><span class="dim-lb">CAREER · 事业</span><p>${c.upright.career}</p></div>
+            <div class="dim-block"><span class="dim-lb">LOVE · 感情</span><p>${c.upright.love}</p></div>
+            <div class="dim-block"><span class="dim-lb">SPIRIT · 灵性</span><p>${c.upright.spirit}</p></div>
+          </div>
+          <div class="dir-col reversed">
+            <div class="dir-head"><span class="ic">🌑</span><span class="t">逆 位 警 示</span><span class="s">REVERSED</span></div>
+            <div class="dim-block"><span class="dim-lb">CAREER · 事业</span><p>${c.reverse.career}</p></div>
+            <div class="dim-block"><span class="dim-lb">LOVE · 感情</span><p>${c.reverse.love}</p></div>
+            <div class="dim-block"><span class="dim-lb">SPIRIT · 灵性</span><p>${c.reverse.spirit}</p></div>
+          </div>
+        </div>
+
+        <h4 class="sub-sec-t"><span class="ic">⚡</span> 原型技能 · 激活说明</h4>
+        <div class="skill-list">
+          ${c.skills.map(s => `
+            <div class="skill-item">
+              <div class="skill-ic">${s.icon}</div>
+              <div class="skill-body">
+                <div class="skill-name">
+                  <span class="n">${s.name}</span>
+                  <span class="tp ${typeClass(s.type)}">${typeLabel(s.type)}</span>
+                </div>
+                <div class="skill-desc">${s.desc}</div>
+                <div class="skill-cost">${s.cost.map(x => `<span>◆ ${x}</span>`).join('')}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+
+        <h4 class="sub-sec-t"><span class="ic">💡</span> 情境 · 行动建议</h4>
+        <div class="advice-list">
+          ${c.advice.map((a, ai) => `
+            <div class="advice-item">
+              <div class="advice-num">${ai+1}</div>
+              <div class="advice-body">
+                <div class="scn">${a.scenario}</div>
+                <div class="txt">${a.text}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </section>
+    `).join('')}
+
+    <div style="height:40px;text-align:center;">
+      <button class="btn-action gold-press" onclick="document.getElementById('btnDrawThree').click(); closeDetail();">❖ 再 抽 三 张 ❖</button>
+      <span style="display:inline-block;width:14px;"></span>
+      <button class="btn-action" onclick="document.getElementById('btnRandom').click(); closeDetail();">✧ 单 抽 一 张 ✧</button>
+      <span style="display:inline-block;width:14px;"></span>
+      <button class="btn-action ghost" onclick="closeDetail()">↩ 返 回 牌 阵</button>
+    </div>
+  `;
+  detailMask.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('detailClose').onclick = closeDetail;
+  window.scrollTo({top:0});
+}
+
+/* ===================================================================
+   5. 卡牌详情
+   =================================================================== */
+const detailMask = document.getElementById('detailMask');
+const detailInner = document.getElementById('detailInner');
+
+function openDetail(idx){
+  const c = TAROT_DATA[idx];
+  const typeClass = (t) => t==='passive' ? 'passive' : (t==='active' ? 'active' : '');
+  const typeLabel = (t) => t==='passive' ? '被动' : (t==='active' ? '主动' : '触发');
+
+  detailInner.innerHTML = `
+    <div class="detail-close" id="detailClose">✕</div>
+    <div class="d-head">
+      <div class="d-bigcard rarity-${c.rarity}">
+        <div class="d-bc-num">${c.num}</div>
+        <div class="d-bc-illu"><span class="em">${c.emoji}</span></div>
+        <div class="d-bc-name-cn">${c.nameCn}</div>
+        <div class="d-bc-name-en">${c.nameEn}</div>
+        <div class="d-bc-motto">${c.motto.substring(0,32)}${c.motto.length>32?'...':''}</div>
+      </div>
+      <div class="d-info">
+        <div class="d-title-row">
+          <h2>${c.nameCn}</h2>
+          <span class="num-tag">${c.num}</span>
+          <span class="en-name">${c.nameEn}</span>
+        </div>
+        <div class="d-tags">
+          <span class="d-tag rarity-${c.rarity}">★ ${c.rarityName}</span>
+          <span class="d-tag el-${c.element}">${c.elIcon} ${c.elementName}元素</span>
+          <span class="d-tag rarity-${c.rarity}" style="opacity:0.85">第 ${idx+1} / ${CARD_COUNT} 张</span>
+        </div>
+        <div class="d-motto-box">${c.motto}</div>
+        <div class="attrs-grid">
+          <div class="attr-box"><div class="lb">NUMBER</div><div class="vl">${c.attrs.number}</div></div>
+          <div class="attr-box"><div class="lb">ARCHETYPE</div><div class="vl">${c.attrs.archetype}</div></div>
+          <div class="attr-box"><div class="lb">PLANET</div><div class="vl">${c.attrs.planet}</div></div>
+          <div class="attr-box"><div class="lb">ELEMENT</div><div class="vl">${c.attrs.elementSpirit}</div></div>
+          <div class="attr-box"><div class="lb">CHAKRA</div><div class="vl">${c.attrs.chakra}</div></div>
+          <div class="attr-box"><div class="lb">SEASON</div><div class="vl">${c.attrs.season}</div></div>
+          <div class="attr-box"><div class="lb">DIRECTION</div><div class="vl">${c.attrs.direction}</div></div>
+          <div class="attr-box"><div class="lb">LETTER</div><div class="vl">${c.attrs.hebrewLetter}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 背景故事 -->
+    <section class="section">
+      <div class="sec-title">
+        <div class="tag-icon">📖</div>
+        <h3>原型背景故事<small>ORIGIN MYTH</small></h3>
+      </div>
+      ${c.story.map(p => `<p class="story-p">${p}</p>`).join('')}
+    </section>
+
+    <!-- 正/逆位解读 -->
+    <section class="section">
+      <div class="sec-title">
+        <div class="tag-icon">⚖️</div>
+        <h3>正位 · 逆位 深度解读<small>UPRIGHT · REVERSED</small></h3>
+      </div>
+      <div class="dual-grid">
+        <div class="dir-col upright">
+          <div class="dir-head">
+            <span class="ic">☀️</span><span class="t">正 位 启 示</span><span class="s">UPRIGHT</span>
+          </div>
+          <div class="dim-block"><span class="dim-lb">CAREER · 事业</span><p>${c.upright.career}</p></div>
+          <div class="dim-block"><span class="dim-lb">LOVE · 感情</span><p>${c.upright.love}</p></div>
+          <div class="dim-block"><span class="dim-lb">SPIRIT · 灵性</span><p>${c.upright.spirit}</p></div>
+        </div>
+        <div class="dir-col reversed">
+          <div class="dir-head">
+            <span class="ic">🌑</span><span class="t">逆 位 警 示</span><span class="s">REVERSED</span>
+          </div>
+          <div class="dim-block"><span class="dim-lb">CAREER · 事业</span><p>${c.reverse.career}</p></div>
+          <div class="dim-block"><span class="dim-lb">LOVE · 感情</span><p>${c.reverse.love}</p></div>
+          <div class="dim-block"><span class="dim-lb">SPIRIT · 灵性</span><p>${c.reverse.spirit}</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 技能效果 -->
+    <section class="section">
+      <div class="sec-title">
+        <div class="tag-icon">⚡</div>
+        <h3>原型技能 · 激活说明<small>ARCANA SKILLS</small></h3>
+      </div>
+      <div class="skill-list">
+        ${c.skills.map(s => `
+          <div class="skill-item">
+            <div class="skill-ic">${s.icon}</div>
+            <div class="skill-body">
+              <div class="skill-name">
+                <span class="n">${s.name}</span>
+                <span class="tp ${typeClass(s.type)}">${typeLabel(s.type)}</span>
+              </div>
+              <div class="skill-desc">${s.desc}</div>
+              <div class="skill-cost">${s.cost.map(x => `<span>◆ ${x}</span>`).join('')}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <!-- 使用建议 -->
+    <section class="section">
+      <div class="sec-title">
+        <div class="tag-icon">💡</div>
+        <h3>情境 · 行动建议<small>PRACTICAL ADVICE</small></h3>
+      </div>
+      <div class="advice-list">
+        ${c.advice.map((a,i) => `
+          <div class="advice-item">
+            <div class="advice-num">${i+1}</div>
+            <div class="advice-body">
+              <div class="scn">${a.scenario}</div>
+              <div class="txt">${a.text}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <div style="height:40px;text-align:center;">
+      <button class="btn-action" onclick="document.getElementById('btnRandom').click(); closeDetail();">✧ 再 抽 一 张 ✧</button>
+      <span style="display:inline-block;width:14px;"></span>
+      <button class="btn-action ghost" onclick="closeDetail()">↩ 返 回 牌 阵</button>
+    </div>
+  `;
+  detailMask.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('detailClose').onclick = closeDetail;
+  window.scrollTo({top:0});
+}
+function closeDetail(){
+  detailMask.classList.remove('open');
+  document.body.style.overflow = '';
+}
+detailMask.addEventListener('click', (e) => {
+  if(e.target === detailMask) closeDetail();
+});
+
+/* ===================================================================
+   6. 启动
+   =================================================================== */
+buildWheel();
+window.addEventListener('resize', () => updateWheelTransform(true));
+/* 启动时先播放一个缓慢的开场旋转 */
+wheelRotation = -90 - 180;
+animateWheelTo(-90, 1500, () => snapToNearest());
+/* 暴露全局 */
+window.closeDetail = closeDetail;
+window.TAROT_DATA = TAROT_DATA;
+</script>
+</body>
+</html>
